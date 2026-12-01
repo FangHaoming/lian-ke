@@ -22,6 +22,7 @@
 
   function initialTabFromLocation() {
     if (typeof window === 'undefined') return 'train'
+    restorePendingAssetRoute()
     const pathname = window.location.pathname
       .replace(new RegExp(`^${basePath}`), '')
       .replace(/^\/+|\/+$/g, '')
@@ -51,6 +52,24 @@
       }[hashPath] ||
       'train'
     )
+  }
+
+  function restorePendingAssetRoute() {
+    const key = 'lianke_pending_asset_route'
+    try {
+      const savedURL = sessionStorage.getItem(key)
+      if (!savedURL) return
+      sessionStorage.removeItem(key)
+      const target = new URL(savedURL, window.location.origin)
+      if (target.origin !== window.location.origin) return
+      const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      const targetPath = `${target.pathname}${target.search}${target.hash}`
+      if (currentPath !== targetPath) history.replaceState(history.state, '', targetPath)
+    } catch {
+      try {
+        sessionStorage.removeItem(key)
+      } catch {}
+    }
   }
 
   let data = defaults()

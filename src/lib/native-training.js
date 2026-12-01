@@ -171,6 +171,11 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
       Array.from({ length: Math.min(concurrency, updatePaths.length) }, downloadOne),
     )
     if (isNative) {
+      try {
+        sessionStorage.setItem('lianke_pending_asset_route', window.location.href)
+      } catch {
+        // Route restoration is best effort; the asset update can continue.
+      }
       await NativeTraining.activateAssetVersion({
         version,
         paths: [...new Set(paths.map((path) => path.replace(/^\.\//, '') || 'index.html'))],
