@@ -481,7 +481,18 @@
       challengeDirty = false
       tab = next
     }
+    const onHashChange = () => {
+      const nextSourceViewer = isSourceViewerLocation()
+      if (nextSourceViewer) {
+        sourceViewer = true
+        sourcePage = sourcePageFromLocation()
+        sourceAction = sourceActionFromLocation()
+        return
+      }
+      if (sourceViewer) sourceViewer = false
+    }
     window.addEventListener('popstate', onPopState)
+    window.addEventListener('hashchange', onHashChange)
     window.addEventListener('lianke-open-training', openTrainingFromNotification)
     if (window.__liankeOpenTrainingRequested) openTrainingFromNotification()
     const onVisibilityChange = () => syncWakeLock(Boolean(session && !session.paused))
@@ -500,6 +511,7 @@
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('popstate', onPopState)
+      window.removeEventListener('hashchange', onHashChange)
       window.removeEventListener('lianke-open-training', openTrainingFromNotification)
       window.removeEventListener('lianke-auth-change', onAuthChange)
       window.removeEventListener('lianke-oauth-callback', onOAuthCallback)
