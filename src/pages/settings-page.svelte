@@ -13,6 +13,7 @@
   import { requestConfirm } from '../lib/confirm-dialog.js'
   import { soundOptions } from '../lib/select-options.js'
   import { showToast } from '../lib/toast.js'
+  import { developerOptionsEnabled, setDeveloperOptions } from '../lib/mobile-debug.js'
   import {
     cloudConfig,
     cloudSession,
@@ -37,6 +38,22 @@
     DATA_SCHEMA_VERSION,
   } from '../lib/cloud.js'
   export let data
+  let developerOptions = developerOptionsEnabled()
+  let developerOptionsBusy = false
+
+  async function toggleDeveloperOptions() {
+    developerOptionsBusy = true
+    try {
+      await setDeveloperOptions(developerOptions)
+      showToast(developerOptions ? '移动端调试已开启' : '移动端调试已关闭', { type: 'success' })
+    } catch (error) {
+      developerOptions = false
+      showToast('移动端调试启动失败，请重试', { type: 'error' })
+      console.error('移动端调试启动失败', error)
+    } finally {
+      developerOptionsBusy = false
+    }
+  }
   let config = cloudConfig()
   let session = cloudSession()
   let email = '',
@@ -708,3 +725,12 @@
   </div>
 </section>
 <PwaInstall mode="settings" />
+<section class="panel">
+  <ToggleSwitch
+    label="开发人员选项"
+    description="开启 vConsole，查看日志、网络请求和本地存储；仅在当前设备保存此设置。"
+    bind:checked={developerOptions}
+    disabled={developerOptionsBusy}
+    on:change={toggleDeveloperOptions}
+  />
+</section>
