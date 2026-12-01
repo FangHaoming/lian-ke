@@ -163,6 +163,7 @@
       ) {
         await initializeManagedProject()
       }
+      if (!autoInitialize) setStatus('数据空间刷新成功', 'success')
     } catch (error) {
       managementProjectsLoadError = true
       // Keep the last successful project list so the user can continue using
