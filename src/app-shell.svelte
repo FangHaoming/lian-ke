@@ -101,6 +101,7 @@
   let pendingTab = null
   let nativeUpdate = null
   let nativeUpdateOpening = false
+  let nativeUpdateCheckBusy = false
   let pendingWebAssetUpdate = false
   let webAssetUpdateBusy = false
   let sessionPersistTimer
@@ -469,9 +470,7 @@
     })
     ready = true
     void updateWebAssetsWhenSafe()
-    void checkNativeAppUpdate()
-      .then((update) => (nativeUpdate = update))
-      .catch(() => {})
+    void checkNativeAppUpdateWhenVisible()
     const onPopState = () => {
       const nextIsAuthCallback = isAuthCallbackLocation()
       if (nextIsAuthCallback) {
@@ -531,11 +530,15 @@
       syncWakeLock(Boolean(session && !session.paused))
       if (document.visibilityState === 'visible') {
         void updateWebAssetsWhenSafe()
+        void checkNativeAppUpdateWhenVisible()
       } else if (pendingWebAssetUpdate && !session) {
         void updateWebAssetsWhenSafe()
       }
     }
-    const onPageShow = () => void updateWebAssetsWhenSafe()
+    const onPageShow = () => {
+      void updateWebAssetsWhenSafe()
+      void checkNativeAppUpdateWhenVisible()
+    }
     const onAuthChange = () => (accountSession = cloudSession())
     const onOAuthCallback = () => {
       authCallback = Boolean(window.__liankeOAuthCallbackQuery)
@@ -597,6 +600,18 @@
 
   function dismissNativeUpdate() {
     nativeUpdate = null
+  }
+
+  async function checkNativeAppUpdateWhenVisible() {
+    if (nativeUpdateCheckBusy) return
+    nativeUpdateCheckBusy = true
+    try {
+      nativeUpdate = await checkNativeAppUpdate()
+    } catch {
+      // A temporary network failure should not interrupt app resume.
+    } finally {
+      nativeUpdateCheckBusy = false
+    }
   }
 
   async function updateWebAssetsWhenSafe() {
