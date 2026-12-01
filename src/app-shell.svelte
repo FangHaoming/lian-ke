@@ -507,10 +507,13 @@
     if (window.__liankeOpenTrainingRequested) openTrainingFromNotification()
     const onVisibilityChange = () => {
       syncWakeLock(Boolean(session && !session.paused))
-      if (document.visibilityState === 'hidden' && pendingWebAssetUpdate && !session) {
+      if (document.visibilityState === 'visible') {
+        void updateWebAssetsWhenSafe()
+      } else if (pendingWebAssetUpdate && !session) {
         void updateWebAssetsWhenSafe()
       }
     }
+    const onPageShow = () => void updateWebAssetsWhenSafe()
     const onAuthChange = () => (accountSession = cloudSession())
     const onOAuthCallback = () => {
       authCallback = Boolean(window.__liankeOAuthCallbackQuery)
@@ -523,6 +526,7 @@
     window.addEventListener('request-sign-out', onRequestSignOut)
     window.addEventListener('lianke-start-challenge-training', onStartChallengeTraining)
     window.addEventListener('lianke-return-to-challenges', onReturnToChallenge)
+    window.addEventListener('pageshow', onPageShow)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('popstate', onPopState)
@@ -533,6 +537,7 @@
       window.removeEventListener('request-sign-out', onRequestSignOut)
       window.removeEventListener('lianke-start-challenge-training', onStartChallengeTraining)
       window.removeEventListener('lianke-return-to-challenges', onReturnToChallenge)
+      window.removeEventListener('pageshow', onPageShow)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       void setNativeScreenAwake(false)
       if (wakeLock) void wakeLock.release().catch(() => {})
