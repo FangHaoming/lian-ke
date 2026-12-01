@@ -12,7 +12,11 @@
   import PwaInstall from './components/pwa-install.svelte'
   import { requestConfirm } from './lib/confirm-dialog.js'
   import { appPath, appURL, basePath } from './lib/config.js'
-  import { setNativeScreenAwake } from './lib/native-training.js'
+  import {
+    nativeTrainingAvailable,
+    setNativeScreenAwake,
+    updateNativeWebAssets,
+  } from './lib/native-training.js'
   import { checkNativeAppUpdate } from './lib/native-update.js'
   import { openNativeExternalUrl } from './lib/native-training.js'
 
@@ -75,6 +79,8 @@
   let pendingTab = null
   let nativeUpdate = null
   let nativeUpdateOpening = false
+  let pendingWebAssetUpdate = false
+  let webAssetUpdateBusy = false
   let sessionPersistTimer
   let dataSaveTimer
   const ACTIVE_SESSION_KEY = 'lianke_active_training_session'
@@ -195,7 +201,10 @@
     const pathname = window.location.pathname
       .replace(new RegExp(`^${basePath}`), '')
       .replace(/^\/+|\/+$/g, '')
-    return pathname === 'source' || window.location.hash.replace(/^#\/?/, '').split(/[?&]/, 1)[0] === 'source'
+    return (
+      pathname === 'source' ||
+      window.location.hash.replace(/^#\/?/, '').split(/[?&]/, 1)[0] === 'source'
+    )
   }
 
   function isChallengeShareLocation() {
@@ -437,6 +446,7 @@
       weekday: 'short',
     })
     ready = true
+    void updateWebAssetsWhenSafe()
     void checkNativeAppUpdate()
       .then((update) => (nativeUpdate = update))
       .catch(() => {})
@@ -495,7 +505,12 @@
     window.addEventListener('hashchange', onHashChange)
     window.addEventListener('lianke-open-training', openTrainingFromNotification)
     if (window.__liankeOpenTrainingRequested) openTrainingFromNotification()
-    const onVisibilityChange = () => syncWakeLock(Boolean(session && !session.paused))
+    const onVisibilityChange = () => {
+      syncWakeLock(Boolean(session && !session.paused))
+      if (document.visibilityState === 'hidden' && pendingWebAssetUpdate && !session) {
+        void updateWebAssetsWhenSafe()
+      }
+    }
     const onAuthChange = () => (accountSession = cloudSession())
     const onOAuthCallback = () => {
       authCallback = Boolean(window.__liankeOAuthCallbackQuery)
@@ -532,6 +547,15 @@
   $: if (ready && !authCallback && !sourceViewer && !challengeShare && !downloadPage)
     void loadPageComponent(tab)
 
+  $: if (
+    ready &&
+    pendingWebAssetUpdate &&
+    !session &&
+    typeof document !== 'undefined' &&
+    document.visibilityState === 'hidden'
+  )
+    void updateWebAssetsWhenSafe()
+
   $: if (typeof window !== 'undefined') {
     window.__liankeTrainingActive = Boolean(session)
     window.dispatchEvent(new CustomEvent('lianke-training-state'))
@@ -546,6 +570,23 @@
 
   function dismissNativeUpdate() {
     nativeUpdate = null
+  }
+
+  async function updateWebAssetsWhenSafe() {
+    if (!nativeTrainingAvailable() || webAssetUpdateBusy) return
+    if (session) {
+      pendingWebAssetUpdate = true
+      return
+    }
+    pendingWebAssetUpdate = false
+    webAssetUpdateBusy = true
+    try {
+      // Keep the current route while the native WebView switches asset sets.
+      // This means an update from /sleep stays on the sleep page.
+      await updateNativeWebAssets()
+    } finally {
+      webAssetUpdateBusy = false
+    }
   }
 </script>
 
