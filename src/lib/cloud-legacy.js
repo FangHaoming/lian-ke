@@ -349,9 +349,8 @@ async function managementRequest(path, options = {}) {
             }
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), MANAGEMENT_REQUEST_TIMEOUT)
-  let response
   try {
-    response = await fetch(
+    const response = await fetch(
       useProxy ? SUPABASE_OAUTH_TOKEN_URL : `${SUPABASE_MANAGEMENT_API}${path}`,
       {
         ...options,
@@ -364,17 +363,17 @@ async function managementRequest(path, options = {}) {
         },
       },
     )
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}))
+      throw Error(result.message || result.error || `Supabase API HTTP ${response.status}`)
+    }
+    return response.status === 204 ? null : await response.json()
   } catch (error) {
     if (error?.name === 'AbortError') throw Error('刷新数据空间超时，请检查网络后重试。')
     throw error
   } finally {
     clearTimeout(timeout)
   }
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}))
-    throw Error(result.message || result.error || `Supabase API HTTP ${response.status}`)
-  }
-  return response.status === 204 ? null : response.json()
 }
 
 export function listSupabaseProjects() {
