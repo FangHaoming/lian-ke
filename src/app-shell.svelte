@@ -470,6 +470,10 @@
     })
     ready = true
     void updateWebAssetsWhenSafe()
+    // Capacitor may finish attaching the native bridge just after the first
+    // WebView mount. Retry once after startup so the initial check is not
+    // silently skipped when the bridge is still warming up.
+    setTimeout(() => void updateWebAssetsWhenSafe(), 1200)
     void checkNativeAppUpdateWhenVisible()
     const onPopState = () => {
       const nextIsAuthCallback = isAuthCallbackLocation()
