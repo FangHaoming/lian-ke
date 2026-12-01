@@ -4,7 +4,7 @@
   export let message = ''
   export let type = 'info'
   export let duration = 2800
-  export let closable = false
+  export let closable = true
   export let id = 0
 
   let visible = false

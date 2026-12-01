@@ -53,6 +53,7 @@ export const DATA_SCHEMA_VERSION = 2
 const INITIALIZED_PROJECT_KEY = 'lianke_supabase_initialized_project'
 const PROJECTS_KEY = 'lianke_supabase_projects'
 const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
+const MANAGEMENT_REQUEST_TIMEOUT = 15000
 
 export async function autoUpdateManagedSchema() {
   if (typeof localStorage === 'undefined' || !supabaseManagementSession()?.access_token)
@@ -346,18 +347,29 @@ async function managementRequest(path, options = {}) {
               project_ref: path.split('/')[2],
               query: JSON.parse(options.body || '{}').query,
             }
-  const response = await fetch(
-    useProxy ? SUPABASE_OAUTH_TOKEN_URL : `${SUPABASE_MANAGEMENT_API}${path}`,
-    {
-      ...options,
-      ...(useProxy ? { method: 'POST', body: JSON.stringify(proxyPayload) } : {}),
-      headers: {
-        ...(useProxy ? {} : { Authorization: `Bearer ${session.access_token}` }),
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), MANAGEMENT_REQUEST_TIMEOUT)
+  let response
+  try {
+    response = await fetch(
+      useProxy ? SUPABASE_OAUTH_TOKEN_URL : `${SUPABASE_MANAGEMENT_API}${path}`,
+      {
+        ...options,
+        signal: controller.signal,
+        ...(useProxy ? { method: 'POST', body: JSON.stringify(proxyPayload) } : {}),
+        headers: {
+          ...(useProxy ? {} : { Authorization: `Bearer ${session.access_token}` }),
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        },
       },
-    },
-  )
+    )
+  } catch (error) {
+    if (error?.name === 'AbortError') throw Error('刷新数据空间超时，请检查网络后重试。')
+    throw error
+  } finally {
+    clearTimeout(timeout)
+  }
   if (!response.ok) {
     const result = await response.json().catch(() => ({}))
     throw Error(result.message || result.error || `Supabase API HTTP ${response.status}`)
