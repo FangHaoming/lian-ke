@@ -80,6 +80,17 @@
   $: allSyncSelected =
     syncOptions.length > 0 && syncOptions.every((option) => syncSelection[option.value])
 
+  function loadCachedManagedProjects() {
+    try {
+      managementProjects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]')
+      selectedProjectRef =
+        localStorage.getItem(SELECTED_PROJECT_KEY) || managementProjects[0]?.ref || ''
+    } catch {
+      managementProjects = []
+      selectedProjectRef = ''
+    }
+  }
+
   function buildSyncPreview(currentData, selection, baseline) {
     const counts = pendingSyncCounts(currentData, baseline)
     return syncOptions
@@ -91,16 +102,9 @@
     const onOpenDeleteAccount = () => requestDeleteAccount()
     window.addEventListener('lianke-auth-change', onAuthChange)
     window.addEventListener('open-delete-account', onOpenDeleteAccount)
+    loadCachedManagedProjects()
     if (managementSession) {
       loadManagedProjects({ autoInitialize: true })
-    } else {
-      try {
-        managementProjects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]')
-        selectedProjectRef =
-          localStorage.getItem(SELECTED_PROJECT_KEY) || managementProjects[0]?.ref || ''
-      } catch {
-        managementProjects = []
-      }
     }
     return () => {
       window.removeEventListener('lianke-auth-change', onAuthChange)
@@ -147,6 +151,9 @@
       }
     } catch (error) {
       managementProjectsLoadError = true
+      // Keep the last successful project list so the user can continue using
+      // the cached project while the management API is temporarily unavailable.
+      loadCachedManagedProjects()
       setStatus(error.message, 'error')
     }
   }
@@ -478,6 +485,9 @@
                 on:change={handleProjectChange}
               />
             </label>
+            {#if managementProjectsLoadError}
+              <span class="muted small">数据空间刷新失败，当前显示本地缓存。</span>
+            {/if}
           {:else}
             <span class="muted small">数据空间加载失败，请重试。</span>
           {/if}
