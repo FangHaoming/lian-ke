@@ -93,6 +93,10 @@
         const initialized = JSON.parse(localStorage.getItem(INITIALIZED_PROJECT_KEY) || 'null')
         if (initialized?.ref) managementProjects = [{ ref: initialized.ref, name: initialized.ref }]
       }
+      if (managementProjects.length === 0) {
+        const selectedRef = localStorage.getItem(SELECTED_PROJECT_KEY) || ''
+        if (selectedRef) managementProjects = [{ ref: selectedRef, name: selectedRef }]
+      }
       selectedProjectRef =
         localStorage.getItem(SELECTED_PROJECT_KEY) || managementProjects[0]?.ref || ''
     } catch {
