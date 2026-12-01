@@ -29,6 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Fetch latest release metadata
         run: node scripts/fetch-release-info.mjs >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm build
         env:
           VITE_BUILD_ID: ${{ github.run_id }}

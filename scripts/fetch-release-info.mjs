@@ -1,7 +1,15 @@
+const headers = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': 'lian-ke-github-actions',
+}
+if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
 const response = await fetch('https://api.github.com/repos/FangHaoming/lian-ke/releases?per_page=100', {
-  headers: { Accept: 'application/vnd.github+json' },
+  headers,
 })
-if (!response.ok) throw new Error(`GitHub Releases request failed: HTTP ${response.status}`)
+if (!response.ok) {
+  console.warn(`GitHub Releases request failed: HTTP ${response.status}; continuing without release metadata`)
+  process.exit(0)
+}
 
 const releases = (await response.json())
   .filter((release) => !release.draft)
