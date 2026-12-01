@@ -81,7 +81,8 @@
   }
 
   onMount(async () => {
-    const returnValue = new URLSearchParams(window.location.search).get('return')
+    const hashQuery = window.location.hash.replace(/^#\/?source\??/, '')
+    const returnValue = new URLSearchParams(window.location.search || hashQuery).get('return')
     try {
       const returnUrl = returnValue ? new URL(returnValue, window.location.origin) : null
       const returnPaths = new Set([appPath(), appPath('plans'), appPath('challenges')])
