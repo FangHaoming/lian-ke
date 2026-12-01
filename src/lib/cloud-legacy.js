@@ -24,6 +24,7 @@ import {
   trainingRecordKey,
 } from './cloud-merge.js'
 import { randomBytes, base64Url, sha256, userFromAccessToken } from './cloud-auth-utils.js'
+import initSql from './init.sql?raw'
 import {
   defaultSyncSelection,
   loadSyncSelection,
@@ -48,6 +49,41 @@ const SUPABASE_OAUTH_CLIENT_ID = import.meta.env?.VITE_SUPABASE_OAUTH_CLIENT_ID 
 const SUPABASE_OAUTH_TOKEN_URL = import.meta.env?.VITE_SUPABASE_OAUTH_TOKEN_URL || ''
 const MANAGEMENT_SESSION_KEY = 'lianke_supabase_management_session'
 const MANAGEMENT_OAUTH_STATE_KEY = 'lianke_supabase_management_oauth_state'
+export const DATA_SCHEMA_VERSION = 2
+const INITIALIZED_PROJECT_KEY = 'lianke_supabase_initialized_project'
+const PROJECTS_KEY = 'lianke_supabase_projects'
+const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
+
+export async function autoUpdateManagedSchema() {
+  if (typeof localStorage === 'undefined' || !supabaseManagementSession()?.access_token)
+    return { updated: false, skipped: true }
+  let initialized = null
+  try {
+    initialized = JSON.parse(localStorage.getItem(INITIALIZED_PROJECT_KEY) || 'null')
+  } catch {}
+  let projectRef = initialized?.ref || localStorage.getItem(SELECTED_PROJECT_KEY) || ''
+  if (!projectRef) {
+    try {
+      const projects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]')
+      projectRef = projects[0]?.ref || ''
+    } catch {}
+  }
+  if (!projectRef) {
+    const configuredURL = String(cloudConfig()?.url || '')
+    projectRef = configuredURL.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i)?.[1] || ''
+  }
+  if (
+    !projectRef ||
+    (initialized?.ref === projectRef && initialized?.version === DATA_SCHEMA_VERSION)
+  )
+    return { updated: false, skipped: true, projectRef }
+  await initializeSupabaseProject(projectRef, initSql)
+  localStorage.setItem(
+    INITIALIZED_PROJECT_KEY,
+    JSON.stringify({ ref: projectRef, version: DATA_SCHEMA_VERSION }),
+  )
+  return { updated: true, projectRef, version: DATA_SCHEMA_VERSION }
+}
 function syncSnapshot(data) {
   return {
     exerciseNames: [

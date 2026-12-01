@@ -34,6 +34,7 @@
     getSupabaseProjectPublishableKey,
     configureSupabaseAuth,
     initializeSupabaseProject,
+    DATA_SCHEMA_VERSION,
   } from '../lib/cloud.js'
   export let data
   let config = cloudConfig()
@@ -52,7 +53,6 @@
   const PROJECTS_KEY = 'lianke_supabase_projects'
   const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
   const INITIALIZED_PROJECT_KEY = 'lianke_supabase_initialized_project'
-  const DATA_SCHEMA_VERSION = 2
   let syncSelection = loadSyncSelection()
   let syncBaseline = loadSyncBaseline()
   function setStatus(message, type = 'info', duration = 2800, options = {}) {

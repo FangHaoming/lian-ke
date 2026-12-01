@@ -19,6 +19,7 @@
   } from './lib/native-training.js'
   import { checkNativeAppUpdate } from './lib/native-update.js'
   import { openNativeExternalUrl } from './lib/native-training.js'
+  import { autoUpdateManagedSchema } from './lib/cloud.js'
 
   function initialTabFromLocation() {
     if (typeof window === 'undefined') return 'train'
@@ -609,7 +610,12 @@
     try {
       // Keep the current route while the native WebView switches asset sets.
       // This means an update from /sleep stays on the sleep page.
-      await updateNativeWebAssets({ silentIfLatest: true })
+      const result = await updateNativeWebAssets({ silentIfLatest: true })
+      if (result?.updated) {
+        await autoUpdateManagedSchema().catch((error) => {
+          console.warn('Automatic cloud schema update failed', error)
+        })
+      }
     } finally {
       webAssetUpdateBusy = false
     }
