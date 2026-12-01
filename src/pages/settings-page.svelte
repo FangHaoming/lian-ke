@@ -83,6 +83,12 @@
   function loadCachedManagedProjects() {
     try {
       managementProjects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]')
+      if (!Array.isArray(managementProjects)) managementProjects = []
+      if (managementProjects.length === 0) {
+        const configuredURL = String(config?.url || '')
+        const projectRef = configuredURL.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i)?.[1]
+        if (projectRef) managementProjects = [{ ref: projectRef, name: projectRef }]
+      }
       selectedProjectRef =
         localStorage.getItem(SELECTED_PROJECT_KEY) || managementProjects[0]?.ref || ''
     } catch {
