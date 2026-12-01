@@ -127,7 +127,9 @@
     attempts,
   }
   $: sourceViewer = (page, nextRouteId = routeId, nextLevelId = levelId) => {
-    const returnTo = `${appPath('challenges')}?route=${nextRouteId}&level=${nextLevelId}#challenge-path`
+    const returnTo = isNativeRuntime()
+      ? `${appPath()}?tab=challenges&route=${nextRouteId}&level=${nextLevelId}#challenge-path`
+      : `${appPath('challenges')}?route=${nextRouteId}&level=${nextLevelId}#challenge-path`
     const action = challengeRoutes
       .flatMap((route) => route.levels)
       .find((level) => level.id === nextLevelId)?.name
