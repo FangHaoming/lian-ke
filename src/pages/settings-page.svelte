@@ -89,6 +89,10 @@
         const projectRef = configuredURL.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i)?.[1]
         if (projectRef) managementProjects = [{ ref: projectRef, name: projectRef }]
       }
+      if (managementProjects.length === 0) {
+        const initialized = JSON.parse(localStorage.getItem(INITIALIZED_PROJECT_KEY) || 'null')
+        if (initialized?.ref) managementProjects = [{ ref: initialized.ref, name: initialized.ref }]
+      }
       selectedProjectRef =
         localStorage.getItem(SELECTED_PROJECT_KEY) || managementProjects[0]?.ref || ''
     } catch {
