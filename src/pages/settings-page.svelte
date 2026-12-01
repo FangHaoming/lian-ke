@@ -55,10 +55,10 @@
   const DATA_SCHEMA_VERSION = 2
   let syncSelection = loadSyncSelection()
   let syncBaseline = loadSyncBaseline()
-  function setStatus(message, type = 'info', duration = 2800) {
+  function setStatus(message, type = 'info', duration = 2800, options = {}) {
     status = message
     statusType = type
-    showToast(message, { type, duration })
+    showToast(message, { type, duration, ...options })
   }
   function deletePasswordMessage(error) {
     const message = String(error?.message || '').toLowerCase()
@@ -112,7 +112,7 @@
   }
   async function connectManagedSupabase() {
     try {
-      setStatus('正在打开云端连接……', 'info', 0)
+      setStatus('正在打开云端连接……', 'info', 0, { closable: true })
       await connectSupabase()
     } catch (error) {
       setStatus(error.message, 'error')

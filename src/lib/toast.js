@@ -4,6 +4,7 @@ const initialState = {
   message: '',
   type: 'info',
   duration: 2800,
+  closable: false,
   id: 0,
 }
 

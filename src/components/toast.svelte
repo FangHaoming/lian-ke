@@ -4,6 +4,7 @@
   export let message = ''
   export let type = 'info'
   export let duration = 2800
+  export let closable = false
   export let id = 0
 
   let visible = false
@@ -27,6 +28,11 @@
         {type === 'success' ? '✓' : type === 'error' ? '!' : 'i'}
       </span>
       <span>{message}</span>
+      {#if closable}
+        <button class="toast-close" type="button" aria-label="关闭提示" on:click={() => (visible = false)}>
+          ×
+        </button>
+      {/if}
     </div>
   </div>
 {/if}

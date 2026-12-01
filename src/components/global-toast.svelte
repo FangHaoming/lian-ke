@@ -5,6 +5,12 @@
 
 {#if $toast.message}
   {#key $toast.id}
-    <Toast message={$toast.message} type={$toast.type} duration={$toast.duration} id={$toast.id} />
+    <Toast
+      message={$toast.message}
+      type={$toast.type}
+      duration={$toast.duration}
+      closable={$toast.closable}
+      id={$toast.id}
+    />
   {/key}
 {/if}
