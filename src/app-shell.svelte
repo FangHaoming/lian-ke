@@ -588,7 +588,7 @@
     try {
       // Keep the current route while the native WebView switches asset sets.
       // This means an update from /sleep stays on the sleep page.
-      await updateNativeWebAssets()
+      await updateNativeWebAssets({ silentIfLatest: true })
     } finally {
       webAssetUpdateBusy = false
     }

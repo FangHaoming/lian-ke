@@ -46,7 +46,7 @@ export async function nativeAppInfo() {
   }
 }
 
-export async function updateNativeWebAssets({ onProgress, signal } = {}) {
+export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest = false } = {}) {
   const isNative = nativeTrainingAvailable()
   if (nativeAssetUpdateInFlight) return { updated: false, skipped: true }
   nativeAssetUpdateInFlight = true
@@ -64,7 +64,9 @@ export async function updateNativeWebAssets({ onProgress, signal } = {}) {
     if (!version || (!precache && !assetList)) throw new Error('资源清单格式无效')
     const current = isNative ? await NativeTraining.getAssetVersion() : null
     if (isNative && current?.version === version && BUNDLED_BUILD_ID === remoteBuildId) {
-      showToast(`应用资源已是最新（${version}）`, { type: 'success', duration: 2600 })
+      if (!silentIfLatest) {
+        showToast(`应用资源已是最新（${version}）`, { type: 'success', duration: 2600 })
+      }
       return { updated: false, version }
     }
     showToast(`发现应用资源更新：${current?.version || '内置'} → ${version}`, {
@@ -87,7 +89,9 @@ export async function updateNativeWebAssets({ onProgress, signal } = {}) {
     ) {
       throw new Error('资源清单路径无效')
     }
-    let updatePaths = isNative ? paths : paths.filter((path) => !isReusableMediaPath(path.replace(/^\.\//, '')))
+    let updatePaths = isNative
+      ? paths
+      : paths.filter((path) => !isReusableMediaPath(path.replace(/^\.\//, '')))
     let reusePaths = []
     if (isNative && remoteHashes && NativeTraining.getAssetDigests) {
       const localHashes = await NativeTraining.getAssetDigests({ paths })
@@ -107,23 +111,27 @@ export async function updateNativeWebAssets({ onProgress, signal } = {}) {
     const maxAttempts = 3
     let nextIndex = 0
     let completed = 0
-    const waitBeforeRetry = (attempt) => new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        signal?.removeEventListener('abort', cancel)
-        resolve()
-      }, 300 * 2 ** attempt)
-      if (!signal) return
-      const cancel = () => {
-        clearTimeout(timeout)
-        signal.removeEventListener('abort', cancel)
-        reject(new DOMException('更新已取消', 'AbortError'))
-      }
-      if (signal.aborted) {
-        cancel()
-        return
-      }
-      signal.addEventListener('abort', cancel, { once: true })
-    })
+    const waitBeforeRetry = (attempt) =>
+      new Promise((resolve, reject) => {
+        const timeout = setTimeout(
+          () => {
+            signal?.removeEventListener('abort', cancel)
+            resolve()
+          },
+          300 * 2 ** attempt,
+        )
+        if (!signal) return
+        const cancel = () => {
+          clearTimeout(timeout)
+          signal.removeEventListener('abort', cancel)
+          reject(new DOMException('更新已取消', 'AbortError'))
+        }
+        if (signal.aborted) {
+          cancel()
+          return
+        }
+        signal.addEventListener('abort', cancel, { once: true })
+      })
     const downloadAsset = async (relativePath, url) => {
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         if (signal?.aborted) throw new DOMException('更新已取消', 'AbortError')
@@ -132,7 +140,8 @@ export async function updateNativeWebAssets({ onProgress, signal } = {}) {
             await NativeTraining.downloadAsset({ version, path: relativePath, url })
           } else {
             const assetResponse = await fetch(url, { cache: 'no-store', signal })
-            if (!assetResponse.ok) throw new Error(`资源下载失败 HTTP ${assetResponse.status}: ${relativePath}`)
+            if (!assetResponse.ok)
+              throw new Error(`资源下载失败 HTTP ${assetResponse.status}: ${relativePath}`)
             await assetResponse.arrayBuffer()
           }
           return
@@ -151,10 +160,16 @@ export async function updateNativeWebAssets({ onProgress, signal } = {}) {
         const url = `${new URL(relativePath, 'https://fanghaoming.github.io/lian-ke/app-assets/').toString()}?v=${encodeURIComponent(version)}`
         await downloadAsset(relativePath, url)
         completed += 1
-        onProgress?.({ completed, total: updatePaths.length, percent: Math.round((completed / updatePaths.length) * 100) })
+        onProgress?.({
+          completed,
+          total: updatePaths.length,
+          percent: Math.round((completed / updatePaths.length) * 100),
+        })
       }
     }
-    await Promise.all(Array.from({ length: Math.min(concurrency, updatePaths.length) }, downloadOne))
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, updatePaths.length) }, downloadOne),
+    )
     if (isNative) {
       await NativeTraining.activateAssetVersion({
         version,
