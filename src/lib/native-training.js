@@ -172,6 +172,7 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
     )
     if (isNative) {
       try {
+        localStorage.setItem('lianke_pending_asset_route', window.location.href)
         sessionStorage.setItem('lianke_pending_asset_route', window.location.href)
       } catch {
         // Route restoration is best effort; the asset update can continue.

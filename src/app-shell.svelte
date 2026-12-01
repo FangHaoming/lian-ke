@@ -57,8 +57,9 @@
   function restorePendingAssetRoute() {
     const key = 'lianke_pending_asset_route'
     try {
-      const savedURL = sessionStorage.getItem(key)
+      const savedURL = localStorage.getItem(key) || sessionStorage.getItem(key)
       if (!savedURL) return
+      localStorage.removeItem(key)
       sessionStorage.removeItem(key)
       const target = new URL(savedURL, window.location.origin)
       if (target.origin !== window.location.origin) return
@@ -67,6 +68,7 @@
       if (currentPath !== targetPath) history.replaceState(history.state, '', targetPath)
     } catch {
       try {
+        localStorage.removeItem(key)
         sessionStorage.removeItem(key)
       } catch {}
     }
