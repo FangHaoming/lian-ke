@@ -84,8 +84,10 @@
     const returnValue = new URLSearchParams(window.location.search).get('return')
     try {
       const returnUrl = returnValue ? new URL(returnValue, window.location.origin) : null
-      const returnPaths = new Set([appPath(), appPath('plans'), appPath('challenges/')])
-      if (returnUrl?.origin === window.location.origin && returnPaths.has(returnUrl.pathname)) {
+      const returnPaths = new Set([appPath(), appPath('plans'), appPath('challenges')])
+      const returnPath = returnUrl?.pathname?.replace(/\/+$/, '') || ''
+      const allowedReturnPaths = new Set([...returnPaths].map((path) => path.replace(/\/+$/, '')))
+      if (returnUrl?.origin === window.location.origin && allowedReturnPaths.has(returnPath)) {
         returnHref = `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`
       }
     } catch {

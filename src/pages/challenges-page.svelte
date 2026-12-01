@@ -833,7 +833,7 @@
           次作为上限目标。
         </p>
       {/if}
-      <a class="challenge-source" href={sourceViewer(level.sourcePage)}>
+      <a class="challenge-source" href={sourceViewer(level.sourcePage, routeId, levelId)}>
         在线查看《囚徒健身》原书 · 第 {level.sourcePage} 页 ↗
       </a>
       {#if selected.completedAt}<p class="muted small">
