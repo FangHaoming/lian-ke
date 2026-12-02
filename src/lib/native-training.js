@@ -3,7 +3,6 @@ import { challengeLevels } from './challenge-catalog.js'
 import { showToast } from './toast.js'
 
 const NativeTraining = registerPlugin('NativeTraining')
-const BUNDLED_BUILD_ID = import.meta.env.VITE_BUILD_ID || 'local'
 const REUSABLE_MEDIA_PREFIXES = ['convict-conditioning-pages/']
 
 let lastPayload = ''
@@ -57,13 +56,12 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
     if (!response.ok) throw new Error(`资源清单请求失败 HTTP ${response.status}`)
     const source = await response.text()
     const version = source.match(/const VERSION = ["']([^"']+)["']/)?.[1]
-    const remoteBuildId = source.match(/const BUILD_ID = ["']([^"']+)["']/)?.[1]
     const precache = source.match(/const PRECACHE_URLS = (\[[\s\S]*?\])/)?.[1]
     const assetList = source.match(/const ASSET_URLS = (\[[\s\S]*?\])/)?.[1]
     const hashSource = source.match(/const ASSET_HASHES = (\{[\s\S]*?\})/)?.[1]
     if (!version || (!precache && !assetList)) throw new Error('资源清单格式无效')
     const current = isNative ? await NativeTraining.getAssetVersion() : null
-    if (isNative && current?.version === version && BUNDLED_BUILD_ID === remoteBuildId) {
+    if (isNative && current?.version === version) {
       if (!silentIfLatest) {
         showToast(`应用资源已是最新（${version}）`, { type: 'success', duration: 2600 })
       }

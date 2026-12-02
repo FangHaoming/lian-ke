@@ -40,7 +40,7 @@ public class AssetStoreTest {
             AssetStore store = new AssetStore(new File(args[1]));
             switch (args[0]) {
                 case "version": System.out.println(store.version()); return;
-                case "startup": System.out.println(store.startupDirectory()); return;
+                case "startup": store.prepareForAppVersion("1.0.12-rc.1"); System.out.println(store.startupDirectory()); return;
                 case "activate": store.activate(args[2], java.util.Arrays.copyOfRange(args,3,args.length)); return;
                 default: throw new IllegalArgumentException("Unknown command");
             }
@@ -50,6 +50,22 @@ public class AssetStoreTest {
             stage(s,"v1"); check(s.startupDirectory() == null, "staging must not be served");
             s.activate("v1", PATHS);
             check(new AssetStore(b).startupDirectory().equals(new File(b,"current")), "restart must select current");
+        });
+        test("real APK version initializes an absent store and preserves updates on restart", (s,b) -> {
+            File nested = new File(b,"absent");
+            AssetStore store = new AssetStore(nested);
+            store.prepareForAppVersion("1.0.12-rc.1");
+            stage(store,"v1"); store.activate("v1",PATHS);
+            AssetStore restarted = new AssetStore(nested);
+            restarted.prepareForAppVersion("1.0.12-rc.1");
+            check(restarted.startupDirectory() != null,"restart lost downloaded resources");
+            restarted.prepareForAppVersion("1.0.12");
+            check(restarted.startupDirectory() == null,"APK upgrade must reset old assets");
+        });
+        test("legacy update without app marker survives startup migration", (s,b) -> {
+            stage(s,"v1"); s.activate("v1",PATHS);
+            s.prepareForAppVersion("1.0.12-rc.1");
+            check(s.startupDirectory() != null,"migration discarded verified resources");
         });
         test("missing CSS cannot replace a working version", (s,b) -> {
             stage(s,"v1"); s.activate("v1",PATHS);

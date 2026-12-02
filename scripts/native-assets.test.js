@@ -8,14 +8,10 @@ import { join, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 const source = readFileSync(new URL('../src/lib/native-training.js', import.meta.url), 'utf8')
-const testSource = source.replace(
-  "const BUNDLED_BUILD_ID = import.meta.env.VITE_BUILD_ID || 'local'",
-  "const BUNDLED_BUILD_ID = 'local'",
-)
-const updateSource = testSource
+const updateSource = source
   .slice(
-    testSource.indexOf('export async function updateNativeWebAssets'),
-    testSource.indexOf('export function openNativeExternalUrl'),
+    source.indexOf('export async function updateNativeWebAssets'),
+    source.indexOf('export function openNativeExternalUrl'),
   )
   .replace('export ', '')
 
@@ -51,7 +47,7 @@ function harness(version, failDownload = false, overrides = {}) {
     toasts,
     context,
     run: runInNewContext(
-      `const BUNDLED_BUILD_ID = 'local'; let nativeAssetUpdateInFlight = false; ${updateSource}; updateNativeWebAssets`,
+      `let nativeAssetUpdateInFlight = false; ${updateSource}; updateNativeWebAssets`,
       context,
     ),
   }
@@ -62,15 +58,16 @@ test('same version neither downloads nor activates again', async () => {
   assert.equal((await h.run()).updated, false)
   assert.equal(h.calls.length, 0)
 })
-test('same version with a stale bundled build is re-downloaded', async () => {
+test('installed version stays latest even when the running build differs', async () => {
   const h = harness('new')
   h.context.fetch = async () => ({
     ok: true,
     text: async () =>
       'const VERSION = "new"\nconst BUILD_ID = "remote"\nconst PRECACHE_URLS = ["./index.html","./assets/app.js","./assets/app.css"]',
   })
-  assert.equal((await h.run()).updated, true)
-  assert.equal(h.calls.filter(([type]) => type === 'download').length, 3)
+  assert.equal((await h.run()).updated, false)
+  assert.equal(h.calls.length, 0)
+  assert.ok(!h.toasts.some(({ message }) => message.includes('→')))
 })
 test('new version downloads all assets before activation and requests one reload', async () => {
   const h = harness('old')

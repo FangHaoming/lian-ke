@@ -28,7 +28,9 @@ public class MainActivity extends BridgeActivity {
             selectedAssets = store.startupDirectory();
             if (selectedAssets != null) bridgeBuilder.setServerPath(
                 new com.getcapacitor.ServerPath(com.getcapacitor.ServerPath.PathType.BASE_PATH, selectedAssets.getAbsolutePath()));
-        } catch (Exception ignored) {}
+        } catch (Exception error) {
+            android.util.Log.e("LiankeAssets", "Unable to select downloaded startup assets", error);
+        }
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().clearCache(true);

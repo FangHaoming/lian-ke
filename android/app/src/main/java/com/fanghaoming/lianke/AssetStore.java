@@ -43,7 +43,9 @@ public final class AssetStore {
     }
 
     public synchronized void prepareForAppVersion(String appVersion) throws IOException {
-        checkVersion(appVersion);
+        if (appVersion == null || !appVersion.matches("[a-zA-Z0-9_.+-]+"))
+            throw new IOException("Invalid app version");
+        if (!base.isDirectory() && !base.mkdirs()) throw new IOException("Cannot create asset directory");
         File marker = new File(base, "app-version");
         String previous = "";
         if (marker.isFile()) {
@@ -55,15 +57,18 @@ public final class AssetStore {
                 previous = new String(out.toByteArray(), StandardCharsets.UTF_8).trim();
             }
         }
+        // Older APKs failed before writing app-version. Adopt their verified update.
         if (!appVersion.equals(previous)) {
-            deleteTree(new File(base, "current"));
-            deleteTree(new File(base, "staging"));
+            if (!previous.isEmpty()) {
+                deleteTree(new File(base, "current"));
+                deleteTree(new File(base, "staging"));
+                File markerVersion = new File(base, "current-version");
+                if (markerVersion.exists() && !markerVersion.delete()) throw new IOException("Cannot reset current version");
+            }
             try (FileOutputStream out = new FileOutputStream(marker)) {
                 out.write(appVersion.getBytes(StandardCharsets.UTF_8));
                 out.getFD().sync();
             }
-            File markerVersion = new File(base, "current-version");
-            if (markerVersion.exists() && !markerVersion.delete()) throw new IOException("Cannot reset current version");
         }
     }
 
