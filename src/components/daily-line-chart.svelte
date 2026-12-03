@@ -162,6 +162,30 @@
     )
   }
 
+  function pointPixelX(index) {
+    const pixel = chart?.convertToPixel({ seriesIndex: 0 }, [index, 0])
+    if (Array.isArray(pixel) && Number.isFinite(pixel[0])) return pixel[0]
+
+    const axisPixel = chart?.convertToPixel({ xAxisIndex: 0 }, index)
+    if (Array.isArray(axisPixel) && Number.isFinite(axisPixel[0])) return axisPixel[0]
+    return Number.isFinite(axisPixel) ? axisPixel : null
+  }
+
+  function nearestPointIndex(x) {
+    let nearestIndex = -1
+    let nearestDistance = Infinity
+    points.forEach((_, index) => {
+      const pointX = pointPixelX(index)
+      if (!Number.isFinite(pointX)) return
+      const distance = Math.abs(pointX - x)
+      if (distance < nearestDistance) {
+        nearestDistance = distance
+        nearestIndex = index
+      }
+    })
+    return nearestIndex
+  }
+
   onMount(() => {
     disposed = false
     chart = echarts.init(root, null, { renderer: 'canvas' })
@@ -186,17 +210,7 @@
         !points.length
       )
         return
-      const pixelValue = chart.convertFromPixel({ xAxisIndex: 0 }, [x, y])
-      const convertedIndex = Number(pixelValue?.[0])
-      const index = Number.isFinite(convertedIndex)
-        ? Math.max(0, Math.min(points.length - 1, Math.round(convertedIndex)))
-        : Math.max(
-            0,
-            Math.min(
-              points.length - 1,
-              Math.round((x / Math.max(1, root.clientWidth)) * (points.length - 1)),
-            ),
-          )
+      const index = nearestPointIndex(x)
       if (points[index]) {
         chart.dispatchAction({ type: 'hideTip' })
         dispatch('select', points[index])
