@@ -50,6 +50,15 @@ const SUPABASE_OAUTH_TOKEN_URL = import.meta.env?.VITE_SUPABASE_OAUTH_TOKEN_URL 
 const MANAGEMENT_SESSION_KEY = 'lianke_supabase_management_session'
 const MANAGEMENT_OAUTH_STATE_KEY = 'lianke_supabase_management_oauth_state'
 export const DATA_SCHEMA_VERSION = 2
+export const autoSyncSelection = {
+  exerciseNames: false,
+  plans: false,
+  records: true,
+  weights: true,
+  sleep: true,
+  sounds: false,
+  challenges: true,
+}
 const INITIALIZED_PROJECT_KEY = 'lianke_supabase_initialized_project'
 const PROJECTS_KEY = 'lianke_supabase_projects'
 const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
@@ -96,6 +105,35 @@ function syncSnapshot(data) {
     sleepRecords: canonicalSleepRecords(data.sleepRecords),
     sounds: { ...defaults().sounds, ...(data.sounds || {}) },
     challenges: normalizeChallenges(data.challenges),
+  }
+}
+
+export function autoSyncFingerprint(data) {
+  const snapshot = syncSnapshot(data || {})
+  return stableJson(autoSyncCategoryFingerprintsFromSnapshot(snapshot))
+}
+
+function autoSyncCategoryFingerprintsFromSnapshot(snapshot) {
+  return {
+    records: stableJson(snapshot.records),
+    weights: stableJson(snapshot.weights),
+    sleep: stableJson(snapshot.sleepRecords),
+    challenges: stableJson(snapshot.challenges),
+  }
+}
+
+export function autoSyncCategoryFingerprints(data) {
+  return autoSyncCategoryFingerprintsFromSnapshot(syncSnapshot(data || {}))
+}
+
+export function autoSyncSelectionForChanges(data, baseline) {
+  const current = autoSyncCategoryFingerprints(data)
+  return {
+    ...autoSyncSelection,
+    records: !baseline || current.records !== baseline.records,
+    weights: !baseline || current.weights !== baseline.weights,
+    sleep: !baseline || current.sleep !== baseline.sleep,
+    challenges: !baseline || current.challenges !== baseline.challenges,
   }
 }
 

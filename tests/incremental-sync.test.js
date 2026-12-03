@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  autoSyncFingerprint,
+  autoSyncCategoryFingerprints,
+  autoSyncSelection,
+  autoSyncSelectionForChanges,
   mergeChallenges,
   mergeSleepRecords,
   mergeTrainingRecords,
@@ -11,6 +15,69 @@ import {
 import { challengeLevels } from '../src/lib/challenge-catalog.js'
 import { createAttempt } from '../src/lib/challenge-model.js'
 import { dailyWeights } from '../src/lib/workout-model.js'
+
+test('automatic sync is limited to incremental record categories', () => {
+  assert.deepEqual(autoSyncSelection, {
+    exerciseNames: false,
+    plans: false,
+    records: true,
+    weights: true,
+    sleep: true,
+    sounds: false,
+    challenges: true,
+  })
+})
+
+test('automatic sync fingerprint ignores unrelated data and unfinished sleep', () => {
+  const base = {
+    plans: [{ id: 'plan-1', name: '基础' }],
+    sounds: { set: 'triple' },
+    records: [],
+    weights: [],
+    sleepRecords: [{ id: 'open', asleepAt: '2026-12-03T14:00:00.000Z' }],
+    challenges: { version: 1, attempts: [] },
+  }
+  assert.equal(
+    autoSyncFingerprint(base),
+    autoSyncFingerprint({
+      ...base,
+      plans: [{ id: 'plan-1', name: '进阶' }],
+      sounds: { set: 'double' },
+    }),
+  )
+  assert.notEqual(
+    autoSyncFingerprint(base),
+    autoSyncFingerprint({
+      ...base,
+      sleepRecords: [
+        {
+          id: 'open',
+          asleepAt: '2026-12-03T14:00:00.000Z',
+          wakeAt: '2026-12-03T22:00:00.000Z',
+        },
+      ],
+    }),
+  )
+})
+
+test('automatic sync selection only includes categories changed since startup', () => {
+  const baseline = {
+    records: [],
+    weights: [],
+    sleepRecords: [],
+    challenges: { version: 1, attempts: [] },
+  }
+  const current = { ...baseline, weights: [{ recordedAt: '2026-12-03T00:00:00.000Z', kg: 70 }] }
+  assert.deepEqual(autoSyncSelectionForChanges(current, autoSyncCategoryFingerprints(baseline)), {
+    exerciseNames: false,
+    plans: false,
+    records: false,
+    weights: true,
+    sleep: false,
+    sounds: false,
+    challenges: false,
+  })
+})
 
 test('pending sync counts compare local data with the previous remote baseline', () => {
   const baseline = {

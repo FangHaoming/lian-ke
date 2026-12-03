@@ -2,7 +2,15 @@
   import { onMount } from 'svelte'
   import { defaults, normalizeActiveSession } from './lib/workout-model.js'
   import { loadDataAsync, saveData } from './lib/data.js'
-  import { consumeAuthCallback, cloudSession, signOut } from './lib/cloud.js'
+  import {
+    autoSyncFingerprint,
+    autoSyncCategoryFingerprints,
+    autoSyncSelectionForChanges,
+    consumeAuthCallback,
+    cloudSession,
+    signOut,
+    syncData,
+  } from './lib/cloud.js'
   import AuthCallbackPage from './pages/auth-callback-page.svelte'
   import ChallengeSharePage from './pages/challenge-share-page.svelte'
   import DownloadPage from './pages/download-page.svelte'
@@ -106,7 +114,49 @@
   let webAssetUpdateBusy = false
   let sessionPersistTimer
   let dataSaveTimer
+  let autoSyncTimer
+  let autoSyncBusy = false
+  let autoSyncQueued = false
+  let autoSyncFingerprintValue = ''
+  let autoSyncBaseline = null
   const ACTIVE_SESSION_KEY = 'lianke_active_training_session'
+  const AUTO_SYNC_DELAY = 1200
+
+  function requestAutoSync(force = false) {
+    if (!ready || typeof window === 'undefined') return
+    const nextFingerprint = autoSyncFingerprint(data)
+    if (!force && nextFingerprint === autoSyncFingerprintValue) return
+    const selection = autoSyncSelectionForChanges(data, autoSyncBaseline)
+    if (!selection.records && !selection.weights && !selection.sleep && !selection.challenges) {
+      autoSyncFingerprintValue = nextFingerprint
+      return
+    }
+    autoSyncFingerprintValue = nextFingerprint
+    clearTimeout(autoSyncTimer)
+    autoSyncTimer = setTimeout(() => void runAutoSync(selection), AUTO_SYNC_DELAY)
+  }
+
+  async function runAutoSync(selection) {
+    if (!cloudSession() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return
+    if (autoSyncBusy) {
+      autoSyncQueued = true
+      return
+    }
+    autoSyncBusy = true
+    const snapshot = JSON.parse(JSON.stringify(data))
+    try {
+      await syncData('upload', snapshot, selection)
+      autoSyncBaseline = autoSyncCategoryFingerprints(snapshot)
+    } catch (error) {
+      console.warn('Automatic incremental sync failed', error)
+    } finally {
+      autoSyncBusy = false
+      if (autoSyncQueued) {
+        autoSyncQueued = false
+        requestAutoSync(true)
+      }
+    }
+  }
 
   const seo = {
     train: {
@@ -445,6 +495,7 @@
     sidebarOpen = window.innerWidth > 760
     restoreGithubPagesRoute()
     data = await loadDataAsync()
+    autoSyncBaseline = autoSyncCategoryFingerprints(data)
     restoreActiveSession()
     authCallback = isAuthCallbackLocation()
     challengeShare = isChallengeShareLocation()
@@ -535,6 +586,7 @@
       if (document.visibilityState === 'visible') {
         void updateWebAssetsWhenSafe()
         void checkNativeAppUpdateWhenVisible()
+        requestAutoSync(true)
       } else if (pendingWebAssetUpdate && !session) {
         void updateWebAssetsWhenSafe()
       }
@@ -542,8 +594,13 @@
     const onPageShow = () => {
       void updateWebAssetsWhenSafe()
       void checkNativeAppUpdateWhenVisible()
+      requestAutoSync(true)
     }
-    const onAuthChange = () => (accountSession = cloudSession())
+    const onAuthChange = () => {
+      accountSession = cloudSession()
+      requestAutoSync(true)
+    }
+    const onOnline = () => requestAutoSync(true)
     const onOAuthCallback = () => {
       authCallback = Boolean(window.__liankeOAuthCallbackQuery)
     }
@@ -556,6 +613,7 @@
     window.addEventListener('lianke-start-challenge-training', onStartChallengeTraining)
     window.addEventListener('lianke-return-to-challenges', onReturnToChallenge)
     window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('popstate', onPopState)
@@ -567,6 +625,8 @@
       window.removeEventListener('lianke-start-challenge-training', onStartChallengeTraining)
       window.removeEventListener('lianke-return-to-challenges', onReturnToChallenge)
       window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('online', onOnline)
+      clearTimeout(autoSyncTimer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       void setNativeScreenAwake(false)
       if (wakeLock) void wakeLock.release().catch(() => {})
@@ -575,6 +635,9 @@
   $: if (ready) {
     clearTimeout(dataSaveTimer)
     dataSaveTimer = setTimeout(() => void saveData(data), 150)
+  }
+  $: if (ready) {
+    if (autoSyncFingerprint(data) !== autoSyncFingerprintValue) requestAutoSync()
   }
   $: if (ready) persistActiveSession(session)
   $: if (ready) syncWakeLock(Boolean(session && !session.paused))
