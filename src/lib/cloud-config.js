@@ -1,6 +1,7 @@
 const CONFIG_KEY = 'lianke_supabase_config'
 const SESSION_KEY = 'lianke_supabase_session'
 const SYNC_SELECTION_KEY = 'lianke_sync_selection'
+const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
 
 export const defaultSyncSelection = {
   exerciseNames: true,
@@ -35,9 +36,21 @@ export function cloudConfig() {
 export function saveCloudConfig(config) {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
 }
+
+export function supabaseProjectRef(url) {
+  return String(url || '').match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i)?.[1] || ''
+}
+
 export function cloudSession() {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY))
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY))
+    const selectedProjectRef = localStorage.getItem(SELECTED_PROJECT_KEY) || ''
+    const configuredProjectRef = supabaseProjectRef(cloudConfig().url)
+    if (selectedProjectRef && configuredProjectRef && selectedProjectRef !== configuredProjectRef) {
+      localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return session
   } catch {
     return null
   }

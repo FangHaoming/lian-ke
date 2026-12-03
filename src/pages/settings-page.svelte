@@ -36,6 +36,7 @@
     configureSupabaseAuth,
     initializeSupabaseProject,
     DATA_SCHEMA_VERSION,
+    supabaseProjectRef,
   } from '../lib/cloud.js'
   export let data
   let developerOptions = developerOptionsEnabled()
@@ -134,6 +135,11 @@
     window.addEventListener('lianke-auth-change', onAuthChange)
     window.addEventListener('open-delete-account', onOpenDeleteAccount)
     loadCachedManagedProjects()
+    if (!hasMatchingProjectConfig() && session) {
+      signOut()
+      session = null
+      notifyAuthChange()
+    }
     if (managementSession) {
       loadManagedProjects({ autoInitialize: true })
     }
@@ -145,6 +151,11 @@
   function notifyAuthChange() {
     window.dispatchEvent(new CustomEvent('lianke-auth-change'))
   }
+
+  function hasMatchingProjectConfig() {
+    return !selectedProjectRef || supabaseProjectRef(config?.url) === selectedProjectRef
+  }
+
   async function connectManagedSupabase() {
     try {
       setStatus('正在打开云端连接……', 'info', 0, { closable: true })
@@ -219,11 +230,11 @@
   async function handleProjectChange(event) {
     selectedProjectRef = event.detail.value
     localStorage.setItem(SELECTED_PROJECT_KEY, selectedProjectRef)
-    const initialized = await initializeManagedProject()
-    if (!initialized) return
     signOut()
     session = null
     notifyAuthChange()
+    const initialized = await initializeManagedProject()
+    if (!initialized) return
     setStatus('数据空间已切换，请重新登录', 'success')
   }
   function disconnectManagedSupabase() {
@@ -241,6 +252,9 @@
   }
   async function auth(action) {
     try {
+      if (!hasMatchingProjectConfig()) {
+        throw Error('当前数据空间尚未准备好，请联网完成初始化后再登录。')
+      }
       await authenticate(action, email.trim(), password)
       session = cloudSession()
       notifyAuthChange()
