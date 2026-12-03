@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { challengeLevels } from './challenge-catalog.js'
-import { showToast } from './toast.js'
+import { showToast, updateToastProgress } from './toast.js'
 
 const NativeTraining = registerPlugin('NativeTraining')
 const REUSABLE_MEDIA_PREFIXES = ['convict-conditioning-pages/']
@@ -45,7 +45,12 @@ export async function nativeAppInfo() {
   }
 }
 
-export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest = false } = {}) {
+export async function updateNativeWebAssets({
+  onProgress,
+  signal,
+  silentIfLatest = false,
+  showProgressToast = false,
+} = {}) {
   const isNative = nativeTrainingAvailable()
   if (nativeAssetUpdateInFlight) return { updated: false, skipped: true }
   nativeAssetUpdateInFlight = true
@@ -69,7 +74,8 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
     }
     showToast(`发现应用资源更新：${current?.version || '内置'} → ${version}`, {
       type: 'info',
-      duration: 3500,
+      duration: showProgressToast ? 0 : 3500,
+      ...(showProgressToast && { progress: { completed: 0, total: 0, percent: 0 } }),
     })
     const rawPaths = JSON.parse(assetList || precache)
     const paths = [...new Set(rawPaths.map((path) => (path === './' ? './index.html' : path)))]
@@ -102,7 +108,11 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
     if (isNative && reusePaths.length > 0) {
       await Promise.all(reusePaths.map((path) => NativeTraining.reuseAsset({ version, path })))
     }
-    onProgress?.({ completed: 0, total: updatePaths.length, percent: 0 })
+    const reportProgress = (progress) => {
+      onProgress?.(progress)
+      if (showProgressToast) updateToastProgress(progress)
+    }
+    reportProgress({ completed: 0, total: updatePaths.length, percent: 0 })
     // Browsers usually cap connections per origin around 6; native requests
     // use independent HttpURLConnection threads, so they can safely use more.
     const concurrency = isNative ? 12 : 6
@@ -158,7 +168,7 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
         const url = `${new URL(relativePath, __LIANKE_ASSET_BASE_URL__).toString()}?v=${encodeURIComponent(version)}`
         await downloadAsset(relativePath, url)
         completed += 1
-        onProgress?.({
+        reportProgress({
           completed,
           total: updatePaths.length,
           percent: Math.round((completed / updatePaths.length) * 100),

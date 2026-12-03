@@ -10,6 +10,7 @@
       type={$toast.type}
       duration={$toast.duration}
       closable={$toast.closable}
+      progress={$toast.progress}
       id={$toast.id}
     />
   {/key}

@@ -22,6 +22,10 @@ export function showToast(message, options = {}) {
   })
 }
 
+export function updateToastProgress(progress) {
+  toast.update((current) => (current.message ? { ...current, progress } : current))
+}
+
 export function clearToast() {
   toast.set(initialState)
 }

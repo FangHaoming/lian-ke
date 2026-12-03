@@ -18,6 +18,7 @@ const updateSource = source
 function harness(version, failDownload = false, overrides = {}) {
   const calls = []
   const toasts = []
+  const progressUpdates = []
   const context = {
     __LIANKE_ASSET_BASE_URL__: 'https://fanghaoming.github.io/lian-ke/app-assets/',
     nativeTrainingAvailable: () => true,
@@ -39,6 +40,7 @@ function harness(version, failDownload = false, overrides = {}) {
       ...overrides,
     },
     showToast: (message, options) => toasts.push({ message, ...options }),
+    updateToastProgress: (progress) => progressUpdates.push(progress),
     console: { warn() {} },
     URL,
     Date,
@@ -46,6 +48,7 @@ function harness(version, failDownload = false, overrides = {}) {
   return {
     calls,
     toasts,
+    progressUpdates,
     context,
     run: runInNewContext(
       `let nativeAssetUpdateInFlight = false; ${updateSource}; updateNativeWebAssets`,
@@ -78,6 +81,24 @@ test('new version downloads all assets before activation and requests one reload
     ['download', 'download', 'download', 'activate'],
   )
   assert.equal(h.calls.at(-1)[1].reload, true)
+})
+test('automatic update reports progress to the persistent toast', async () => {
+  const h = harness('old')
+  assert.equal((await h.run({ showProgressToast: true })).updated, true)
+  assert.equal(
+    JSON.stringify(h.progressUpdates),
+    JSON.stringify([
+      { completed: 0, total: 3, percent: 0 },
+      { completed: 1, total: 3, percent: 33 },
+      { completed: 2, total: 3, percent: 67 },
+      { completed: 3, total: 3, percent: 100 },
+    ]),
+  )
+  assert.equal(h.toasts[0].duration, 0)
+  assert.equal(
+    JSON.stringify(h.toasts[0].progress),
+    JSON.stringify({ completed: 0, total: 0, percent: 0 }),
+  )
 })
 test('failed download leaves the active version unchanged', async () => {
   const h = harness('old', true)

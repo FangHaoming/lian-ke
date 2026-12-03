@@ -629,7 +629,7 @@
     try {
       // Keep the current route while the native WebView switches asset sets.
       // This means an update from /sleep stays on the sleep page.
-      const result = await updateNativeWebAssets({ silentIfLatest: true })
+      const result = await updateNativeWebAssets({ silentIfLatest: true, showProgressToast: true })
       if (result?.updated) {
         await autoUpdateManagedSchema().catch((error) => {
           console.warn('Automatic cloud schema update failed', error)
