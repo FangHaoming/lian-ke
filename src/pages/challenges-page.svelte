@@ -763,6 +763,13 @@
             on:dblclick={() => openLevelSource(route, state.level)}
           >
             <span class="challenge-step-number" aria-hidden="true">
+              <span class="challenge-step-progress" aria-hidden="true">
+                {#each ['beginner', 'intermediate', 'progression'] as progressStage}
+                  <span class={`challenge-step-progress-segment ${progressStage}`}>
+                    <span style={`height:${state.achieved[progressStage] ? 100 : 0}%`}></span>
+                  </span>
+                {/each}
+              </span>
               {#if state.completed}
                 <span class="challenge-step-check"></span>
               {:else}
