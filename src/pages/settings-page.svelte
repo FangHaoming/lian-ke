@@ -88,6 +88,22 @@
     if (message.includes('email not confirmed')) return '账号邮箱尚未验证，请先完成邮箱验证。'
     return '密码验证失败，请检查密码后重试。'
   }
+  function authErrorMessage(error, action) {
+    const code = String(error?.code || '').toLowerCase()
+    const message = String(error?.message || '').toLowerCase()
+    if (['invalid_credentials', 'invalid_grant'].includes(code))
+      return '邮箱或密码不正确，请检查后重试。'
+    if (code === 'email_not_confirmed') return '账号邮箱尚未验证，请先完成邮箱验证。'
+    if (['email_exists', 'user_already_registered'].includes(code))
+      return '该邮箱已注册，请直接登录。'
+    if (message.includes('invalid login credentials') || message.includes('invalid password'))
+      return '邮箱或密码不正确，请检查后重试。'
+    if (message.includes('email not confirmed')) return '账号邮箱尚未验证，请先完成邮箱验证。'
+    if (message.includes('user already registered')) return '该邮箱已注册，请直接登录。'
+    return action === 'signup'
+      ? '注册失败，请检查填写的信息后重试。'
+      : '登录失败，请检查账号信息后重试。'
+  }
   const syncOptions = [
     { value: 'exerciseNames', label: '动作' },
     { value: 'plans', label: '训练计划' },
@@ -294,7 +310,7 @@
       await requestPersistentStorage()
       setStatus('登录成功', 'success')
     } catch (error) {
-      setStatus(error.message, 'error')
+      setStatus(authErrorMessage(error, action), 'error')
     }
   }
   function requestDeleteAccount() {

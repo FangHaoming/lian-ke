@@ -507,10 +507,13 @@ export async function authenticate(action, email, password) {
     body: JSON.stringify({ email, password }),
   })
   const result = await response.json()
-  if (!response.ok)
-    throw Error(
+  if (!response.ok) {
+    const error = Error(
       result.msg || result.message || result.error_description || `HTTP ${response.status}`,
     )
+    error.code = result.code || result.error_code || result.error || ''
+    throw error
+  }
   if (result.access_token) saveSession(result)
   return result
 }
