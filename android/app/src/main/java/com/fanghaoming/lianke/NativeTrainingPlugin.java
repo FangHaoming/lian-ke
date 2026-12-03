@@ -141,7 +141,8 @@ public class NativeTrainingPlugin extends Plugin {
         String urlValue = call.getString("url", "");
         String version = call.getString("version", "");
         String path = call.getString("path", "");
-        if (!urlValue.startsWith("https://") || version.isEmpty() || path.isEmpty() || path.contains("..")) {
+        if (!(urlValue.startsWith("https://")
+            || (BuildConfig.LIANKE_E2E && urlValue.startsWith("http://127.0.0.1:18765/"))) || version.isEmpty() || path.isEmpty() || path.contains("..")) {
             call.reject("Invalid asset download request");
             return;
         }
@@ -203,8 +204,13 @@ public class NativeTrainingPlugin extends Plugin {
             if (call.getBoolean("reload", false)) {
                 getActivity().runOnUiThread(() -> {
                     if (getBridge() != null) {
-                        getBridge().getWebView().clearCache(true);
+                        android.webkit.WebView webView = getBridge().getWebView();
+                        String currentUrl = webView.getUrl();
+                        webView.clearCache(true);
                         getBridge().setServerBasePath(new File(base, "current").getAbsolutePath());
+                        if (currentUrl != null && !currentUrl.isEmpty()) {
+                            webView.loadUrl(currentUrl);
+                        }
                     }
                 });
             }

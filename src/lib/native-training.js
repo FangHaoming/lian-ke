@@ -51,7 +51,7 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
   nativeAssetUpdateInFlight = true
   try {
     if (signal?.aborted) throw new DOMException('更新已取消', 'AbortError')
-    const workerURL = `https://fanghaoming.github.io/lian-ke/app-assets/service-worker.js?check=${Date.now()}`
+    const workerURL = `${__LIANKE_ASSET_BASE_URL__}service-worker.js?check=${Date.now()}`
     const response = await fetch(workerURL, { cache: 'no-store' })
     if (!response.ok) throw new Error(`资源清单请求失败 HTTP ${response.status}`)
     const source = await response.text()
@@ -155,7 +155,7 @@ export async function updateNativeWebAssets({ onProgress, signal, silentIfLatest
         const index = nextIndex++
         if (index >= updatePaths.length) return
         const relativePath = updatePaths[index].replace(/^\.\//, '') || 'index.html'
-        const url = `${new URL(relativePath, 'https://fanghaoming.github.io/lian-ke/app-assets/').toString()}?v=${encodeURIComponent(version)}`
+        const url = `${new URL(relativePath, __LIANKE_ASSET_BASE_URL__).toString()}?v=${encodeURIComponent(version)}`
         await downloadAsset(relativePath, url)
         completed += 1
         onProgress?.({

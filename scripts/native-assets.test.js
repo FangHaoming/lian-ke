@@ -19,6 +19,7 @@ function harness(version, failDownload = false, overrides = {}) {
   const calls = []
   const toasts = []
   const context = {
+    __LIANKE_ASSET_BASE_URL__: 'https://fanghaoming.github.io/lian-ke/app-assets/',
     nativeTrainingAvailable: () => true,
     fetch: async () => ({
       ok: true,

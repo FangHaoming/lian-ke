@@ -15,3 +15,13 @@
 旧代码反证：提取 b0ec6a8 的更新函数连续执行两次，同版本触发两次激活，可复现 rc.12 循环刷新条件。全仓库原有测试 43 项中 39 通过、4 失败；通过在临时目录展开 HEAD 重新运行，确认四项为基线既有失败（挑战目录、关联训练记录及两项训练计时），此次未修改它们。
 
 交付状态：修改和测试保留在本地，尚未提交、推送或发布新 APK。下一步是在 Android 环境验证原生桥接和页面加载时序，不能把上述 JVM 集成测试称为真机端到端测试。
+
+## 本机自动化测试环境（2026-12-02）
+
+推荐执行 `node scripts/test-native-assets.js`（无第三方依赖，也可使用 `pnpm test:native-assets`）。入口会依次查找 `LIANKE_JAVA_HOME`、`JAVA_HOME`、项目 `.local/jdk21/Contents/Home`、Apple Silicon / Intel Homebrew 的 openjdk@21，最后使用 PATH 中的 Java。无需修改 shell 配置。缺少 JDK 时会直接报错，不会跳过 Java 测试。
+
+本机独立 Temurin JDK 21 放在 `.local/jdk21`，该目录已被 Git 忽略。测试在系统临时目录编译，结束后清理编译产物。可通过 `LIANKE_JAVA_HOME=/其他/JDK/Contents/Home pnpm test:native-assets` 覆盖运行环境。
+
+回归包含真实 APK 版本 `1.0.12-rc.1` 的初始化、同 APK 冷启动保留更新、APK 升级重置、无 app-version 标记的旧资源迁移，以及运行构建号不同但资源版本相同时不重复下载。以上为 JVM/Node 测试，不涉及 Android WebView 真机操作。
+
+本机验证结果（2026-12-02）：使用项目独立 JDK 执行 `node scripts/test-native-assets.js`，12 个 Java 文件事务测试、8 个 Node 测试全部通过，0 跳过，包含 JS→Java→冷启动读取 CSS 的集成测试。当前 Codex 的 pnpm 包装器会尝试重新安装依赖并因非交互终端退出，因此本次使用直接 Node 入口运行同一套测试。未运行 Android 真机或 WebView 测试。

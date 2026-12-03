@@ -14,12 +14,16 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 98
         versionName "1.0.12-rc.2"
+        buildConfigField "boolean", "LIANKE_E2E", "false"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig true
     }
     signingConfigs {
         if (stableDebugKeystorePath && stableDebugKeystorePassword && stableDebugKeyAlias && stableDebugKeyPassword) {
@@ -37,6 +41,14 @@ android {
             if (stableDebugKeystorePath && stableDebugKeystorePassword && stableDebugKeyAlias && stableDebugKeyPassword) {
                 signingConfig signingConfigs.liankeDebug
             }
+        }
+        e2e {
+            initWith debug
+            applicationIdSuffix ".e2e"
+            versionNameSuffix "-e2e"
+            buildConfigField "boolean", "LIANKE_E2E", "true"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["debug"]
         }
         release {
             minifyEnabled false

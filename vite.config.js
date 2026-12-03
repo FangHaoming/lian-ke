@@ -10,6 +10,13 @@ const nativeBuild = process.env.CAPACITOR_BUILD === '1'
 
 export default defineConfig({
   plugins: [svelte(), offlineServiceWorker()],
+  define: {
+    __LIANKE_ASSET_BASE_URL__: JSON.stringify(
+      process.env.LIANKE_E2E === '1'
+        ? 'http://127.0.0.1:18765/'
+        : 'https://fanghaoming.github.io/lian-ke/app-assets/',
+    ),
+  },
   base: nativeBuild ? './' : baseURL,
   build: {
     rollupOptions: {

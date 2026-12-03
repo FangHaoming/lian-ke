@@ -7,6 +7,12 @@
     "node": ">=22 <23"
   },
   "scripts": {
+    "test:android-webview": "node scripts/android-e2e/run.mjs",
+    "test:android-webview:fast": "node scripts/android-e2e/run.mjs --reuse-device",
+    "test:android-webview:headed": "node scripts/android-e2e/run.mjs --headed",
+    "test:android-webview:stop": "node scripts/android-e2e/run.mjs --stop-device",
+    "dev:android": "node scripts/android-dev.mjs",
+    "test:android-setup": "node scripts/android-e2e/setup.mjs",
     "test:native-assets": "node scripts/test-native-assets.js",
     "dev": "vite",
     "build": "vite build",
