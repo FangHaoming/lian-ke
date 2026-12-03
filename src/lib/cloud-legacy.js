@@ -364,6 +364,11 @@ async function managementRequest(path, options = {}) {
       },
     )
     if (!response.ok) {
+      if (response.status === 401) {
+        const error = Error('Supabase 云端授权已失效，请点击“重新连接云端”重新授权。')
+        error.code = 'SUPABASE_MANAGEMENT_UNAUTHORIZED'
+        throw error
+      }
       const result = await response.json().catch(() => ({}))
       throw Error(result.message || result.error || `Supabase API HTTP ${response.status}`)
     }

@@ -70,6 +70,7 @@
   let managementProjects = []
   let selectedProjectRef = ''
   let managementProjectsLoadError = false
+  let managementAuthExpired = false
   const PROJECTS_KEY = 'lianke_supabase_projects'
   const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
   const INITIALIZED_PROJECT_KEY = 'lianke_supabase_initialized_project'
@@ -170,6 +171,7 @@
 
   async function connectManagedSupabase() {
     try {
+      managementAuthExpired = false
       setStatus('正在打开云端连接……', 'info', 0, { closable: true })
       await connectSupabase()
     } catch (error) {
@@ -181,6 +183,7 @@
     try {
       managementProjects = await listSupabaseProjects()
       managementProjectsLoadError = false
+      managementAuthExpired = false
       localStorage.setItem(PROJECTS_KEY, JSON.stringify(managementProjects))
       const savedProjectRef = localStorage.getItem(SELECTED_PROJECT_KEY)
       selectedProjectRef =
@@ -208,6 +211,7 @@
       if (!autoInitialize) setStatus('数据空间刷新成功', 'success')
     } catch (error) {
       managementProjectsLoadError = true
+      managementAuthExpired = error?.code === 'SUPABASE_MANAGEMENT_UNAUTHORIZED'
       // Keep the last successful project list so the user can continue using
       // the cached project while the management API is temporarily unavailable.
       loadCachedManagedProjects()
@@ -234,6 +238,7 @@
       setStatus('云端已准备就绪', 'success')
       return true
     } catch (error) {
+      managementAuthExpired = error?.code === 'SUPABASE_MANAGEMENT_UNAUTHORIZED'
       setStatus(error.message, 'error')
       return false
     } finally {
@@ -266,6 +271,13 @@
     localStorage.removeItem(SELECTED_PROJECT_KEY)
     localStorage.removeItem(INITIALIZED_PROJECT_KEY)
     setStatus('已断开云端连接')
+  }
+
+  function reconnectManagedSupabase() {
+    disconnectSupabase()
+    managementSession = null
+    managementAuthExpired = false
+    void connectManagedSupabase()
   }
   async function auth(action) {
     try {
@@ -557,7 +569,16 @@
           <button class="btn" type="button" disabled={busy} on:click={() => loadManagedProjects()}>
             刷新数据空间
           </button>
-          {#if managementProjects.length}
+          {#if managementAuthExpired}
+            <button
+              class="btn primary"
+              type="button"
+              disabled={busy}
+              on:click={reconnectManagedSupabase}
+            >
+              重新连接云端
+            </button>
+          {:else if managementProjects.length}
             <button
               class="btn primary"
               type="button"
