@@ -577,7 +577,13 @@
               />
             </label>
             {#if managementProjectsLoadError}
-              <span class="muted small">数据空间刷新失败，当前显示本地缓存。</span>
+              <span class="supabase-project-status" role="status" aria-live="polite">
+                <span class="supabase-project-status-icon" aria-hidden="true">!</span>
+                <span>
+                  <strong>数据空间列表暂时无法更新</strong>
+                  <small>当前选中的数据空间仍可使用，点击“刷新数据空间”重试</small>
+                </span>
+              </span>
             {/if}
           {:else}
             <span class="muted small">数据空间加载失败，请重试。</span>
