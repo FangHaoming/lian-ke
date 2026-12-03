@@ -37,6 +37,8 @@
     initializeSupabaseProject,
     DATA_SCHEMA_VERSION,
     supabaseProjectRef,
+    loadProjectCloudConfig,
+    saveProjectCloudConfig,
   } from '../lib/cloud.js'
   export let data
   let developerOptions = developerOptionsEnabled()
@@ -135,6 +137,8 @@
     window.addEventListener('lianke-auth-change', onAuthChange)
     window.addEventListener('open-delete-account', onOpenDeleteAccount)
     loadCachedManagedProjects()
+    restoreProjectConfig()
+    if (hasMatchingProjectConfig()) saveProjectCloudConfig(selectedProjectRef, config)
     if (!hasMatchingProjectConfig() && session) {
       signOut()
       session = null
@@ -154,6 +158,14 @@
 
   function hasMatchingProjectConfig() {
     return !selectedProjectRef || supabaseProjectRef(config?.url) === selectedProjectRef
+  }
+
+  function restoreProjectConfig() {
+    const cachedConfig = loadProjectCloudConfig(selectedProjectRef)
+    if (!cachedConfig) return false
+    config = { ...config, ...cachedConfig }
+    saveCloudConfig(config)
+    return true
   }
 
   async function connectManagedSupabase() {
@@ -176,6 +188,7 @@
         managementProjects[0]?.ref ||
         ''
       localStorage.setItem(SELECTED_PROJECT_KEY, selectedProjectRef)
+      const hasCachedConfig = restoreProjectConfig()
       let initialized = null
       try {
         initialized = JSON.parse(localStorage.getItem(INITIALIZED_PROJECT_KEY) || 'null')
@@ -185,6 +198,7 @@
       if (
         autoInitialize &&
         managementProjects.length > 0 &&
+        !hasCachedConfig &&
         (!initialized ||
           initialized.ref !== selectedProjectRef ||
           initialized.version !== DATA_SCHEMA_VERSION)
@@ -197,6 +211,7 @@
       // Keep the last successful project list so the user can continue using
       // the cached project while the management API is temporarily unavailable.
       loadCachedManagedProjects()
+      restoreProjectConfig()
       setStatus(error.message, 'error')
     }
   }
@@ -208,12 +223,10 @@
       localStorage.setItem(SELECTED_PROJECT_KEY, selectedProjectRef)
       await configureSupabaseAuth(selectedProjectRef)
       await initializeSupabaseProject(selectedProjectRef, initSql)
-      const project = managementProjects.find((item) => item.ref === selectedProjectRef)
-      if (project?.ref) {
-        const anonKey = await getSupabaseProjectPublishableKey(project.ref)
-        config = { ...config, url: `https://${project.ref}.supabase.co`, anonKey }
-        saveCloudConfig(config)
-      }
+      const anonKey = await getSupabaseProjectPublishableKey(selectedProjectRef)
+      config = { ...config, url: `https://${selectedProjectRef}.supabase.co`, anonKey }
+      saveCloudConfig(config)
+      saveProjectCloudConfig(selectedProjectRef, config)
       localStorage.setItem(
         INITIALIZED_PROJECT_KEY,
         JSON.stringify({ ref: selectedProjectRef, version: DATA_SCHEMA_VERSION }),
@@ -233,6 +246,10 @@
     signOut()
     session = null
     notifyAuthChange()
+    if (restoreProjectConfig()) {
+      setStatus('数据空间已切换，请重新登录', 'success')
+      return
+    }
     const initialized = await initializeManagedProject()
     if (!initialized) return
     setStatus('数据空间已切换，请重新登录', 'success')
@@ -253,7 +270,7 @@
   async function auth(action) {
     try {
       if (!hasMatchingProjectConfig()) {
-        throw Error('当前数据空间尚未准备好，请联网完成初始化后再登录。')
+        throw Error('当前数据空间没有可用的本地配置，请点击“刷新数据空间”按钮完成初始化后再登录。')
       }
       await authenticate(action, email.trim(), password)
       session = cloudSession()

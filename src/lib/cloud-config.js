@@ -2,6 +2,7 @@ const CONFIG_KEY = 'lianke_supabase_config'
 const SESSION_KEY = 'lianke_supabase_session'
 const SYNC_SELECTION_KEY = 'lianke_sync_selection'
 const SELECTED_PROJECT_KEY = 'lianke_supabase_selected_project'
+const PROJECT_CONFIGS_KEY = 'lianke_supabase_project_configs'
 
 export const defaultSyncSelection = {
   exerciseNames: true,
@@ -35,6 +36,30 @@ export function cloudConfig() {
 }
 export function saveCloudConfig(config) {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(config))
+}
+
+export function loadProjectCloudConfig(projectRef) {
+  if (!projectRef) return null
+  try {
+    const configs = JSON.parse(localStorage.getItem(PROJECT_CONFIGS_KEY) || '{}')
+    const config = configs?.[projectRef]
+    return config?.url && config?.anonKey ? config : null
+  } catch {
+    return null
+  }
+}
+
+export function saveProjectCloudConfig(projectRef, config) {
+  if (!projectRef || !config?.url || !config?.anonKey) return
+  try {
+    const configs = JSON.parse(localStorage.getItem(PROJECT_CONFIGS_KEY) || '{}')
+    localStorage.setItem(
+      PROJECT_CONFIGS_KEY,
+      JSON.stringify({ ...configs, [projectRef]: { url: config.url, anonKey: config.anonKey } }),
+    )
+  } catch {
+    // Ignore storage failures; the active config is still saved separately.
+  }
 }
 
 export function supabaseProjectRef(url) {
