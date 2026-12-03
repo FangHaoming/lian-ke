@@ -106,7 +106,12 @@ function snapshotRows(data) {
     const { items = [], ...planRow } = plan
     plans.push(planRow)
     items.forEach((item, index) =>
-      planItems.push({ ...item, id: item.id || `${plan.id}:${index}`, planId: plan.id }),
+      planItems.push({
+        ...item,
+        id: item.id || `${plan.id}:${index}`,
+        planId: plan.id,
+        sortOrder: index,
+      }),
     )
   }
 
@@ -179,9 +184,15 @@ async function readStructuredData(database) {
   const itemsByPlan = new Map()
   for (const item of rows.planItems) {
     const list = itemsByPlan.get(item.planId) || []
-    const { planId, ...value } = item
-    list.push(value)
+    const { planId, sortOrder, ...value } = item
+    list.push({ value, sortOrder: Number.isInteger(sortOrder) ? sortOrder : null })
     itemsByPlan.set(item.planId, list)
+  }
+  for (const list of itemsByPlan.values()) {
+    list.sort((left, right) => {
+      if (left.sortOrder == null || right.sortOrder == null) return 0
+      return left.sortOrder - right.sortOrder
+    })
   }
   const setsByRecord = new Map()
   for (const item of rows.trainingSets) {
@@ -198,7 +209,10 @@ async function readStructuredData(database) {
     selected: meta.selected,
     sounds: meta.sounds,
     exerciseNamesVersion: meta.exerciseNamesVersion,
-    plans: rows.plans.map((plan) => ({ ...plan, items: itemsByPlan.get(plan.id) || [] })),
+    plans: rows.plans.map((plan) => ({
+      ...plan,
+      items: (itemsByPlan.get(plan.id) || []).map((item) => item.value),
+    })),
     records,
     weights: rows.weights,
     sleepRecords: rows.sleepRecords,
