@@ -770,7 +770,7 @@
                   </span>
                 {/each}
               </span>
-              {#if state.completed}
+              {#if state.achieved.progression}
                 <span class="challenge-step-check"></span>
               {:else}
                 {String(state.level.step).padStart(2, '0')}
