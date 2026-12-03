@@ -396,6 +396,49 @@ test('challenge attempts can be downloaded and uploaded as a dedicated sync sele
   assert.ok(calls.some((call) => call.url.includes('/challenge_attempts')))
 })
 
+test('weight and sleep sync do not request unrelated data', async (t) => {
+  const map = localStore(t)
+  map.set(
+    'lianke_supabase_config',
+    JSON.stringify({ url: 'https://test.invalid', anonKey: 'public-test' }),
+  )
+  map.set(
+    'lianke_supabase_session',
+    JSON.stringify({ access_token: 'test', user: { id: 'test-user' } }),
+  )
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    calls.push({ url, options })
+    return new Response(JSON.stringify([]), { status: 200 })
+  })
+  const selection = {
+    exerciseNames: false,
+    plans: false,
+    records: false,
+    weights: true,
+    sleep: true,
+    sounds: false,
+    challenges: false,
+  }
+  const data = {
+    ...defaults(),
+    weights: [{ id: 'weight-1', recordedAt: '2026-12-03T00:00:00.000Z', kg: 70 }],
+    sleepRecords: [
+      {
+        id: 'sleep-1',
+        asleepAt: '2026-12-02T14:00:00.000Z',
+        wakeAt: '2026-12-02T22:00:00.000Z',
+      },
+    ],
+  }
+
+  await syncData('upload', data, selection)
+
+  const requestedTables = calls.map((call) => new URL(call.url).pathname.split('/').pop())
+  assert.deepEqual([...new Set(requestedTables)].sort(), ['body_weights', 'sleep_records'])
+  assert.equal(calls.filter((call) => call.options.method === 'POST').length, 2)
+})
+
 test('challenge actions are excluded from ordinary action-name sync', async (t) => {
   const map = localStore(t)
   map.set(

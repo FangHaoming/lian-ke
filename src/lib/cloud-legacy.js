@@ -104,6 +104,10 @@ function canonicalTime(value) {
   return Number.isFinite(time) ? new Date(time).toISOString() : ''
 }
 
+function sameTime(left, right) {
+  return canonicalTime(left) === canonicalTime(right)
+}
+
 function canonicalSleepRecords(items) {
   return normalizeSleepRecords(items || [])
     .filter((record) => record.asleepAt && record.wakeAt)
@@ -558,18 +562,26 @@ async function client() {
 async function readCloudData(api, selection = defaultSyncSelection) {
   const user = `user_id=eq.${encodeURIComponent(api.userId)}`
   const [names, plans, records, weights, sleep, settings, challengeAttempts] = await Promise.all([
-    readRows(api, 'exercise_names', `${user}&select=name&order=name`),
-    readRows(api, 'plans', `${user}&select=id,name,updated_at&order=created_at,id`),
-    readRows(
-      api,
-      'training_records',
-      `${user}&select=id,plan_id,plan_name,started_at,finished_at,notes&order=finished_at,id`,
-    ),
-    readRows(
-      api,
-      'body_weights',
-      `${user}&select=id,recorded_at,recorded_on,kg,note&order=recorded_at,id`,
-    ),
+    selection.exerciseNames
+      ? readRows(api, 'exercise_names', `${user}&select=name&order=name`)
+      : [],
+    selection.plans
+      ? readRows(api, 'plans', `${user}&select=id,name,updated_at&order=created_at,id`)
+      : [],
+    selection.records
+      ? readRows(
+          api,
+          'training_records',
+          `${user}&select=id,plan_id,plan_name,started_at,finished_at,notes&order=finished_at,id`,
+        )
+      : [],
+    selection.weights
+      ? readRows(
+          api,
+          'body_weights',
+          `${user}&select=id,recorded_at,recorded_on,kg,note&order=recorded_at,id`,
+        )
+      : [],
     selection.sleep
       ? readRows(
           api,
@@ -577,7 +589,7 @@ async function readCloudData(api, selection = defaultSyncSelection) {
           `${user}&select=id,asleep_at,wake_at,asleep_weather,asleep_temperature,wake_weather,wake_temperature,note&order=asleep_at,id`,
         )
       : [],
-    readRows(api, 'user_settings', `${user}&select=sounds`),
+    selection.sounds ? readRows(api, 'user_settings', `${user}&select=sounds`) : [],
     selection.challenges
       ? readRows(
           api,
@@ -587,7 +599,7 @@ async function readCloudData(api, selection = defaultSyncSelection) {
       : [],
   ])
   const [items, sets] = await Promise.all([
-    plans.length
+    selection.plans && plans.length
       ? readRowsByIds(
           api,
           'plan_items',
@@ -596,7 +608,7 @@ async function readCloudData(api, selection = defaultSyncSelection) {
           'select=id,plan_id,exercise_name,mode,sets,reps,duration,weight,rest,sort_order&order=sort_order,id',
         )
       : [],
-    records.length
+    selection.records && records.length
       ? readRowsByIds(
           api,
           'training_sets',
@@ -699,13 +711,17 @@ async function uploadCloudData(api, data, selection) {
   const user = `user_id=eq.${encodeURIComponent(api.userId)}`
   const [oldPlans, oldRecords, oldWeights, oldSleepRecords, oldNames, oldChallenges] =
     await Promise.all([
-      readRows(api, 'plans', `${user}&select=id,name`),
-      readRows(
-        api,
-        'training_records',
-        `${user}&select=id,plan_id,plan_name,started_at,finished_at,notes`,
-      ),
-      readRows(api, 'body_weights', `${user}&select=id,recorded_at,recorded_on,kg,note`),
+      selection.plans ? readRows(api, 'plans', `${user}&select=id,name`) : [],
+      selection.records
+        ? readRows(
+            api,
+            'training_records',
+            `${user}&select=id,plan_id,plan_name,started_at,finished_at,notes`,
+          )
+        : [],
+      selection.weights
+        ? readRows(api, 'body_weights', `${user}&select=id,recorded_at,recorded_on,kg,note`)
+        : [],
       selection.sleep
         ? readRows(
             api,
@@ -713,7 +729,7 @@ async function uploadCloudData(api, data, selection) {
             `${user}&select=id,asleep_at,wake_at,asleep_weather,asleep_temperature,wake_weather,wake_temperature,note`,
           )
         : [],
-      readRows(api, 'exercise_names', `${user}&select=id,name`),
+      selection.exerciseNames ? readRows(api, 'exercise_names', `${user}&select=id,name`) : [],
       selection.challenges
         ? readRows(
             api,
@@ -723,7 +739,7 @@ async function uploadCloudData(api, data, selection) {
         : [],
     ])
   const [oldItems, oldSets] = await Promise.all([
-    oldPlans.length
+    selection.plans && oldPlans.length
       ? readRowsByIds(
           api,
           'plan_items',
@@ -732,7 +748,7 @@ async function uploadCloudData(api, data, selection) {
           'select=plan_id,exercise_name,mode,sets,reps,duration,weight,rest,sort_order',
         )
       : [],
-    oldRecords.length
+    selection.records && oldRecords.length
       ? readRowsByIds(
           api,
           'training_sets',
@@ -742,10 +758,12 @@ async function uploadCloudData(api, data, selection) {
         )
       : [],
   ])
-  const weights = dailyWeights(data.weights || [])
-  const localSleepRecords = normalizeSleepRecords(data.sleepRecords || []).filter(
-    (record) => record.asleepAt && record.wakeAt,
-  )
+  const weights = selection.weights ? dailyWeights(data.weights || []) : []
+  const localSleepRecords = selection.sleep
+    ? normalizeSleepRecords(data.sleepRecords || []).filter(
+        (record) => record.asleepAt && record.wakeAt,
+      )
+    : []
   const planIds = new Map()
   const usedPlanIds = new Set()
   for (const plan of data.plans || []) {
@@ -831,7 +849,7 @@ async function uploadCloudData(api, data, selection) {
     for (const record of completedRecords(data.records)) {
       const values = {
         user_id: api.userId,
-        plan_id: planIds.get(record.planId) || null,
+        plan_id: planIds.get(record.planId) || (selection.plans ? null : record.planId || null),
         plan_name: record.planName || '训练记录',
         started_at: record.startedAt || null,
         finished_at: record.finishedAt || new Date().toISOString(),
@@ -902,15 +920,17 @@ async function uploadCloudData(api, data, selection) {
     kg: Number(item.kg),
     note: item.note || null,
   }))
-  const changedWeights = weightRows.filter((item) => {
-    const previous = weightByDay.get(item.recorded_on)
-    return (
-      !previous ||
-      !sameTime(previous.recorded_at, item.recorded_at) ||
-      Number(previous.kg) !== item.kg ||
-      (previous.note || null) !== item.note
-    )
-  })
+  const changedWeights = selection.weights
+    ? weightRows.filter((item) => {
+        const previous = weightByDay.get(item.recorded_on)
+        return (
+          !previous ||
+          !sameTime(previous.recorded_at, item.recorded_at) ||
+          Number(previous.kg) !== item.kg ||
+          (previous.note || null) !== item.note
+        )
+      })
+    : []
   if (selection.weights)
     await insertRows(api, 'body_weights', changedWeights, 'on_conflict=user_id,recorded_on')
 
@@ -930,19 +950,21 @@ async function uploadCloudData(api, data, selection) {
     note: record.note || null,
   }))
   const oldSleepById = new Map(oldSleepRecords.map((record) => [record.id, record]))
-  const changedSleepRecords = sleepRows.filter((record) => {
-    const previous = oldSleepById.get(record.id)
-    return (
-      !previous ||
-      !sameTime(previous.asleep_at, record.asleep_at) ||
-      !sameTime(previous.wake_at, record.wake_at) ||
-      (previous.asleep_weather || null) !== record.asleep_weather ||
-      Number(previous.asleep_temperature) !== Number(record.asleep_temperature) ||
-      (previous.wake_weather || null) !== record.wake_weather ||
-      Number(previous.wake_temperature) !== Number(record.wake_temperature) ||
-      (previous.note || null) !== record.note
-    )
-  })
+  const changedSleepRecords = selection.sleep
+    ? sleepRows.filter((record) => {
+        const previous = oldSleepById.get(record.id)
+        return (
+          !previous ||
+          !sameTime(previous.asleep_at, record.asleep_at) ||
+          !sameTime(previous.wake_at, record.wake_at) ||
+          (previous.asleep_weather || null) !== record.asleep_weather ||
+          Number(previous.asleep_temperature) !== Number(record.asleep_temperature) ||
+          (previous.wake_weather || null) !== record.wake_weather ||
+          Number(previous.wake_temperature) !== Number(record.wake_temperature) ||
+          (previous.note || null) !== record.note
+        )
+      })
+    : []
   if (selection.sleep) await insertRows(api, 'sleep_records', changedSleepRecords, 'on_conflict=id')
 
   const names = [
