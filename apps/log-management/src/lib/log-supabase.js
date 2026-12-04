@@ -186,7 +186,7 @@ export async function getReport(id) {
   )
   if (!reports?.[0]) throw new Error('找不到日志报告')
   const logs = await request(
-    `/rest/v1/app_report_logs?select=*&report_id=eq.${encodeURIComponent(id)}&order=occurred_at.desc&limit=200`,
+    `/rest/v1/app_report_logs?select=*&report_id=eq.${encodeURIComponent(id)}&order=occurred_at.asc&limit=200`,
   )
   return { ...reports[0], logs: logs || [] }
 }
@@ -197,7 +197,7 @@ export async function getReportByCode(code) {
   )
   if (!reports?.[0]) throw new Error('找不到日志报告')
   const logs = await request(
-    `/rest/v1/app_report_logs?select=*&report_id=eq.${encodeURIComponent(reports[0].id)}&order=occurred_at.desc&limit=200`,
+    `/rest/v1/app_report_logs?select=*&report_id=eq.${encodeURIComponent(reports[0].id)}&order=occurred_at.asc&limit=200`,
   )
   return { ...reports[0], logs: logs || [] }
 }

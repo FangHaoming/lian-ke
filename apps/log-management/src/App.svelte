@@ -26,6 +26,7 @@
   let networkDetailTab = 'headers'
   let statusFilter = ''
   let searchFilter = ''
+  const basePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
   const statusOptions = [
     { value: '', label: '全部状态' },
     { value: 'new', label: '新建' },
@@ -37,12 +38,15 @@
 
   function routeCode() {
     if (typeof window === 'undefined') return ''
-    const match = window.location.pathname.match(/^\/detail\/([^/]+)\/?$/)
+    const pathname = basePath && window.location.pathname.startsWith(basePath)
+      ? window.location.pathname.slice(basePath.length) || '/'
+      : window.location.pathname
+    const match = pathname.match(/^\/detail\/([^/]+)\/?$/)
     return match ? decodeURIComponent(match[1]) : ''
   }
 
   function navigate(path) {
-    window.history.pushState({}, '', path)
+    window.history.pushState({}, '', `${basePath}${path}`)
     window.dispatchEvent(new PopStateEvent('popstate'))
   }
 
