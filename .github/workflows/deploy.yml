@@ -48,6 +48,25 @@ jobs:
           cp -R apps/log-management/dist/. apps/web/dist/log-management/
         env:
           VITE_LOG_MANAGEMENT_BASE_PATH: /lian-ke/log-management/
+          VITE_LOG_SUPABASE_URL: https://gzeewrmhmpynzrqgrcgk.supabase.co
+          VITE_LOG_SUPABASE_ANON_KEY: ${{ secrets.VITE_LOG_SUPABASE_ANON_KEY }}
+      - name: Verify log management build configuration
+        env:
+          VITE_LOG_SUPABASE_URL: https://gzeewrmhmpynzrqgrcgk.supabase.co
+          VITE_LOG_SUPABASE_ANON_KEY: ${{ secrets.VITE_LOG_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$VITE_LOG_SUPABASE_ANON_KEY" || {
+            echo "Missing repository secret VITE_LOG_SUPABASE_ANON_KEY"
+            exit 1
+          }
+          grep -R -l -F "$VITE_LOG_SUPABASE_URL" apps/web/dist/log-management >/dev/null || {
+            echo "VITE_LOG_SUPABASE_URL was not embedded in log-management dist"
+            exit 1
+          }
+          grep -R -l -F "$VITE_LOG_SUPABASE_ANON_KEY" apps/web/dist/log-management >/dev/null || {
+            echo "VITE_LOG_SUPABASE_ANON_KEY was not embedded in log-management dist"
+            exit 1
+          }
       - name: Verify OAuth build configuration
         env:
           VITE_SUPABASE_OAUTH_CLIENT_ID: ${{ secrets.VITE_SUPABASE_OAUTH_CLIENT_ID }}
