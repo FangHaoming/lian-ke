@@ -16,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: log-management-pages
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -41,8 +41,11 @@ jobs:
           VITE_BUILD_ID: ${{ github.sha }}
           VITE_BASE_PATH: /lian-ke/
           VITE_AUTH_REDIRECT_URL: https://fanghaoming.github.io/lian-ke/auth/callback
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SUPABASE_OAUTH_CLIENT_ID: ${{ secrets.VITE_SUPABASE_OAUTH_CLIENT_ID }}
           VITE_SUPABASE_OAUTH_TOKEN_URL: ${{ secrets.VITE_SUPABASE_OAUTH_TOKEN_URL }}
+          VITE_SUPABASE_OAUTH_REDIRECT_URL: https://fanghaoming.github.io/lian-ke/supabase/callback
       - name: Build log management
         run: |
           pnpm build:log-management
@@ -52,6 +55,21 @@ jobs:
           VITE_LOG_MANAGEMENT_BASE_PATH: /lian-ke/log-management/
           VITE_LOG_SUPABASE_URL: https://gzeewrmhmpynzrqgrcgk.supabase.co
           VITE_LOG_SUPABASE_ANON_KEY: ${{ secrets.VITE_LOG_SUPABASE_ANON_KEY }}
+      - name: Build native app assets for remote updates
+        run: |
+          mv apps/web/dist dist-web
+          CAPACITOR_BUILD=1 pnpm build
+          mv apps/web/dist dist-web/app-assets
+          mv dist-web dist
+        env:
+          VITE_BUILD_ID: ${{ github.sha }}
+          VITE_BASE_PATH: /lian-ke/
+          VITE_AUTH_REDIRECT_URL: https://fanghaoming.github.io/lian-ke/auth/callback
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_OAUTH_CLIENT_ID: ${{ secrets.VITE_SUPABASE_OAUTH_CLIENT_ID }}
+          VITE_SUPABASE_OAUTH_TOKEN_URL: ${{ secrets.VITE_SUPABASE_OAUTH_TOKEN_URL }}
+          VITE_SUPABASE_OAUTH_REDIRECT_URL: https://fanghaoming.github.io/lian-ke/supabase/callback
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
