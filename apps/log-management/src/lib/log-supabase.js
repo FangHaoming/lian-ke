@@ -202,6 +202,23 @@ export async function getReportByCode(code) {
   return { ...reports[0], logs: logs || [] }
 }
 
+export async function createReportShare(reportCode) {
+  return request('/functions/v1/report-share', {
+    method: 'POST',
+    body: JSON.stringify({ reportCode }),
+  })
+}
+
+export async function getSharedReport(token) {
+  const payload = await request(
+    `/functions/v1/report-share?token=${encodeURIComponent(token)}`,
+    {},
+    null,
+    false,
+  )
+  return payload?.report || null
+}
+
 export async function updateReportStatus(id, status) {
   const rows = await request(`/rest/v1/app_reports?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',

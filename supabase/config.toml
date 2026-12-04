@@ -1,2 +1,5 @@
 [functions.log-report]
 verify_jwt = false
+
+[functions.report-share]
+verify_jwt = false

@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store'
 import { buildLogReport, submitLogReport } from './log-report.js'
-import { showToast } from './toast.js'
+import { showToast } from '@lianke/ui/toast.js'
 
 const LAST_REPORT_CODE_KEY = 'lianke_last_report_code'
 

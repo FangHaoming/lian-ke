@@ -14,12 +14,7 @@ let nextId = 0
 
 export function showToast(message, options = {}) {
   if (!message) return
-  toast.set({
-    ...initialState,
-    ...options,
-    message,
-    id: ++nextId,
-  })
+  toast.set({ ...initialState, ...options, message, id: ++nextId })
 }
 
 export function updateToastProgress(progress) {

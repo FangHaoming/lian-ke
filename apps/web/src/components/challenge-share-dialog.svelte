@@ -4,7 +4,7 @@
   import { completionStage, formatGoal } from '../lib/challenge-model.js'
   import { appPath, appURL } from '../lib/config.js'
   import { encodeShareToken } from '../lib/share-token.js'
-  import { showToast } from '../lib/toast.js'
+  import { showToast } from '@lianke/ui/toast.js'
 
   export let open = false
   export let posterData

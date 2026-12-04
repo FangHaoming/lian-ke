@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "exports": {
-    "./select.svelte": "./src/select.svelte"
+    "./global-toast.svelte": "./src/global-toast.svelte",
+    "./select.svelte": "./src/select.svelte",
+    "./toast.js": "./src/toast.js",
+    "./toast.svelte": "./src/toast.svelte"
   },
   "peerDependencies": {
     "svelte": "^4.2.0"

@@ -1,5 +1,5 @@
 import { appURL } from './config.js'
-import { showToast } from './toast.js'
+import { showToast } from '@lianke/ui/toast.js'
 import { Capacitor } from '@capacitor/core'
 import { rememberUpdateCommit } from './app-logger.js'
 

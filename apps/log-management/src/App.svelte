@@ -1,9 +1,13 @@
 <script>
   import { onMount } from 'svelte'
+  import GlobalToast from '@lianke/ui/global-toast.svelte'
   import Select from '@lianke/ui/select.svelte'
+  import { showToast } from '@lianke/ui/toast.js'
   import {
     assertAdmin,
+    createReportShare,
     getReportByCode,
+    getSharedReport,
     listReports,
     restoreSession,
     signIn,
@@ -26,6 +30,9 @@
   let networkDetailTab = 'headers'
   let statusFilter = ''
   let searchFilter = ''
+  let readOnlyShare =
+    typeof window !== 'undefined' && Boolean(new URLSearchParams(window.location.search).get('share'))
+  let shareBusy = false
   const basePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
   const statusOptions = [
     { value: '', label: '全部状态' },
@@ -45,6 +52,11 @@
     return match ? decodeURIComponent(match[1]) : ''
   }
 
+  function routeShareToken() {
+    if (typeof window === 'undefined') return ''
+    return new URLSearchParams(window.location.search).get('share') || ''
+  }
+
   function navigate(path) {
     window.history.pushState({}, '', `${basePath}${path}`)
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -57,14 +69,27 @@
       selectedEvent = null
       return
     }
-    await openReportByCode(code)
+    const token = routeShareToken()
+    if (token) {
+      readOnlyShare = true
+      await openSharedReport(token)
+    } else {
+      readOnlyShare = false
+      await openReportByCode(code)
+    }
   }
 
   onMount(async () => {
     const handlePopState = () => syncRoute()
     window.addEventListener('popstate', handlePopState)
-    currentSession = await restoreSession()
-    if (currentSession) {
+    const shareToken = routeShareToken()
+    if (shareToken && routeCode()) {
+      readOnlyShare = true
+      await syncRoute()
+    } else {
+      currentSession = await restoreSession()
+    }
+    if (currentSession && !readOnlyShare) {
       try {
         admin = await assertAdmin(currentSession)
         if (routeCode()) await syncRoute()
@@ -121,6 +146,47 @@
       error = reason.message || '报告加载失败'
     } finally {
       busy = false
+    }
+  }
+
+  async function openSharedReport(token) {
+    busy = true
+    error = ''
+    try {
+      selected = await getSharedReport(token)
+      if (!selected) throw new Error('分享链接无效或已过期')
+      selectedEvent = null
+      eventTab = 'all'
+    } catch (reason) {
+      selected = null
+      error = reason.message || '分享链接无效或已过期'
+    } finally {
+      busy = false
+      loading = false
+    }
+  }
+
+  async function shareReport() {
+    if (!selected || readOnlyShare) return
+    shareBusy = true
+    try {
+      const result = await createReportShare(selected.report_code)
+      const link = new URL(
+        `${basePath}/detail/${encodeURIComponent(selected.report_code)}`,
+        window.location.origin,
+      )
+      link.searchParams.set('share', result.token)
+      const shareLink = link.toString()
+      try {
+        await navigator.clipboard.writeText(shareLink)
+        showToast('只读分享链接已复制，有效期 7 天', { type: 'success' })
+      } catch {
+        showToast(`链接已生成，请手动复制：${shareLink}`, { duration: 0 })
+      }
+    } catch (reason) {
+      showToast(reason.message || '分享链接生成失败', { type: 'error' })
+    } finally {
+      shareBusy = false
     }
   }
 
@@ -260,8 +326,10 @@
 </script>
 
 {#if loading}
-  <main class="center-page"><p>正在检查登录状态……</p></main>
-{:else if !currentSession}
+  <main class="center-page">
+    <p>{readOnlyShare ? '正在加载分享内容……' : '正在检查登录状态……'}</p>
+  </main>
+{:else if !currentSession && !readOnlyShare}
   <main class="center-page">
     <form class="card login-card" on:submit|preventDefault={login}>
       <p class="eyebrow">LIANKE / LOGS</p>
@@ -279,6 +347,14 @@
       <button class="primary" disabled={busy}>{busy ? '登录中……' : '登录'}</button>
     </form>
   </main>
+{:else if readOnlyShare && !selected}
+  <main class="center-page">
+    <section class="card share-error-card">
+      <p class="eyebrow">LIANKE / LOGS</p>
+      <h1>分享链接不可用</h1>
+      <p class="muted">{error || '链接可能已过期或已被撤销。'}</p>
+    </section>
+  </main>
 {:else}
   <main class="shell">
     <header class="topbar">
@@ -287,26 +363,45 @@
         <h1>问题报告</h1>
       </div>
       <div class="top-actions">
-        <span class="muted">{admin?.role || 'admin'}</span>
-        <button class="secondary" on:click={logout}>退出</button>
+        {#if readOnlyShare}
+          <span class="muted">只读分享</span>
+        {:else}
+          <span class="muted">{admin?.role || 'admin'}</span>
+          <button class="secondary" on:click={logout}>退出</button>
+        {/if}
       </div>
     </header>
     {#if error}<p class="error banner">{error}</p>{/if}
     {#if selected}
       <section class="card detail-card">
         <div class="detail-heading">
-          <button class="secondary" on:click={backToList}>← 返回列表</button>
-          <span class="code">{selected.report_code}</span>
+          {#if readOnlyShare}
+            <span class="muted">只读分享</span>
+          {:else}
+            <button class="secondary" on:click={backToList}>← 返回列表</button>
+          {/if}
+          <div class="detail-heading-actions">
+            <span class="code">{selected.report_code}</span>
+            {#if !readOnlyShare}
+              <button class="secondary" on:click={shareReport} disabled={shareBusy}>
+                {shareBusy ? '生成中……' : '分享只读'}
+              </button>
+            {/if}
+          </div>
         </div>
         <div class="detail-grid">
           <div>
             <span class="label">状态</span>
-            <Select
-              options={statusOptions.slice(1)}
-              label="报告状态"
-              bind:value={selected.status}
-              on:change={(event) => changeStatus(event.detail.value)}
-            />
+            {#if readOnlyShare}
+              <span class={`status ${selected.status}`}>{formatStatus(selected.status)}</span>
+            {:else}
+              <Select
+                options={statusOptions.slice(1)}
+                label="报告状态"
+                bind:value={selected.status}
+                on:change={(event) => changeStatus(event.detail.value)}
+              />
+            {/if}
           </div>
           <div>
             <span class="label">时间</span>
@@ -536,4 +631,8 @@
       </section>
     {/if}
   </main>
+{/if}
+
+{#if !loading}
+  <GlobalToast />
 {/if}

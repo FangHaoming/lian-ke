@@ -16,7 +16,7 @@
   import DownloadPage from './pages/download-page.svelte'
   import SourceViewerPage from './pages/source-viewer-page.svelte'
   import GlobalDialog from './components/global-dialog.svelte'
-  import GlobalToast from './components/global-toast.svelte'
+  import GlobalToast from '@lianke/ui/global-toast.svelte'
   import PwaInstall from './components/pwa-install.svelte'
   import { requestConfirm } from './lib/confirm-dialog.js'
   import { appPath, appURL, basePath } from './lib/config.js'

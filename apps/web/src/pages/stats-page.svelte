@@ -4,7 +4,7 @@
   import ExerciseNameSelect from '../components/exercise-name-select.svelte'
   import DailyLineChart from '../components/daily-line-chart.svelte'
   import { buildAgentAccessPrompt, cloudSession } from '../lib/cloud.js'
-  import { showToast } from '../lib/toast.js'
+  import { showToast } from '@lianke/ui/toast.js'
   export let data
   let session = cloudSession()
   let agentBusy = false

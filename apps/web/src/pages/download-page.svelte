@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { buildTimeAppReleases, fetchLatestAppReleases } from '../lib/native-update.js'
-  import { showToast } from '../lib/toast.js'
+  import { showToast } from '@lianke/ui/toast.js'
   import { nativeAppInfo, nativeTrainingAvailable, updateNativeWebAssets } from '../lib/native-training.js'
   import packageJson from '../../package.json'
 

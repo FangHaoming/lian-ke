@@ -12,7 +12,7 @@
   import PwaInstall from '../components/pwa-install.svelte'
   import { requestConfirm } from '../lib/confirm-dialog.js'
   import { soundOptions } from '../lib/select-options.js'
-  import { showToast } from '../lib/toast.js'
+  import { showToast } from '@lianke/ui/toast.js'
   import { developerOptionsEnabled, setDeveloperOptions } from '../lib/mobile-debug.js'
   import {
     cloudConfig,

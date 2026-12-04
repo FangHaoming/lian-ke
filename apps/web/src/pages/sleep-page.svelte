@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { sleepRecords as normalizeSleepRecords, uid } from '../lib/workout-model.js'
-  import { showToast } from '../lib/toast.js'
+  import { showToast } from '@lianke/ui/toast.js'
   import { requestConfirm } from '../lib/confirm-dialog.js'
   import SleepLineChart from '../components/sleep-line-chart.svelte'
 

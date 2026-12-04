@@ -1,6 +1,6 @@
 <script>
   import Toast from './toast.svelte'
-  import { toast } from '../lib/toast.js'
+  import { toast } from './toast.js'
 </script>
 
 {#if $toast.message}

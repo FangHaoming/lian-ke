@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { challengeLevels } from './challenge-catalog.js'
-import { showToast, updateToastProgress } from './toast.js'
+import { showToast, updateToastProgress } from '@lianke/ui/toast.js'
 import { rememberUpdateCommit } from './app-logger.js'
 
 const NativeTraining = registerPlugin('NativeTraining')
