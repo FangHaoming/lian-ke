@@ -61,7 +61,7 @@
         <div class="log-report-code-label">反馈编号</div>
         <div class="log-report-code" aria-label="反馈编号">{reportCode}</div>
         <div class="log-report-success-actions">
-          <button class="btn primary" type="button" on:click={copyReportCode}>
+          <button class="btn primary" type="button" on:click={() => copyReportCode()}>
             {copied ? '已复制' : '复制'}
           </button>
         </div>
