@@ -125,7 +125,7 @@ supabase secrets set LIANKE_OAUTH_CLIENT_ID=... LIANKE_OAUTH_CLIENT_SECRET=...
 supabase functions deploy supabase-oauth-token
 ```
 
-前端构建变量为 `VITE_SUPABASE_OAUTH_CLIENT_ID` 和 `VITE_SUPABASE_OAUTH_TOKEN_URL`。其中 client ID 和 token function URL 可以公开，client secret 只能保存在 Edge Function secrets 中；不要把它写入 `VITE_*` 变量。由于 Supabase 保留了 `SUPABASE_` 前缀，Edge Function secret 使用 `LIANKE_OAUTH_CLIENT_ID` 和 `LIANKE_OAUTH_CLIENT_SECRET`。
+前端构建变量为 `VITE_SUPABASE_OAUTH_CLIENT_ID` 和 `VITE_SUPABASE_OAUTH_TOKEN_URL`。当前默认 token function 部署在主数据项目 `xysfhmejsmnpfjpqendo`：`https://xysfhmejsmnpfjpqendo.supabase.co/functions/v1/supabase-oauth-token`。其中 client ID 和 token function URL 可以公开，client secret 只能保存在 Edge Function secrets 中；不要把它写入 `VITE_*` 变量。由于 Supabase 保留了 `SUPABASE_` 前缀，Edge Function secret 使用 `LIANKE_OAUTH_CLIENT_ID` 和 `LIANKE_OAUTH_CLIENT_SECRET`。
 
 在 **Settings → Pages → Build and deployment** 将 Source 设为 **GitHub Actions**。仓库名为 `lian-ke` 时，Vite 会自动使用 `/lian-ke/` 作为 Pages base 路径。
 
