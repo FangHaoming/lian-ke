@@ -71,6 +71,8 @@ Deno.serve(async (request) => {
         user_id: null,
         message: payload.message,
         app_version: payload.app_version,
+        current_commit: payload.current_commit,
+        update_commit: payload.update_commit,
         platform: payload.platform,
         os_version: payload.os_version,
         device: payload.device,

@@ -1,6 +1,7 @@
 import { appURL } from './config.js'
 import { showToast } from './toast.js'
 import { Capacitor } from '@capacitor/core'
+import { rememberUpdateCommit } from './app-logger.js'
 
 function showConnectionStatus(online) {
   showToast(online ? '网络已恢复' : '网络已断开，已缓存页面仍可访问', {
@@ -59,10 +60,15 @@ export function setupOfflineSupport() {
     if (!trainingActive) activateWaitingWorker(activeRegistration)
   }
   const handleWorkerMessage = (event) => {
+    if (event.data?.type === 'BUILD_ID') {
+      rememberUpdateCommit(event.data.commit, { current: true })
+      return
+    }
     if (!Capacitor.isNativePlatform()) return
     if (event.data?.type === 'REMOTE_UPDATE_START') {
       showToast('正在下载应用资源更新…', { type: 'info', duration: 0 })
     } else if (event.data?.type === 'REMOTE_UPDATE_READY') {
+      rememberUpdateCommit(event.data.commit)
       showToast('资源更新已准备好，下次启动时应用', { type: 'success', duration: 5000 })
     } else if (event.data?.type === 'REMOTE_UPDATE_FAILED') {
       showToast('资源更新失败，继续使用当前版本', { type: 'info', duration: 4500 })

@@ -1,6 +1,12 @@
 <script>
   import ConfirmDialog from './confirm-dialog.svelte'
+  import LogReportDialog from './log-report-dialog.svelte'
   import { confirmDialog, finishConfirm } from '../lib/confirm-dialog.js'
+  import {
+    closeLogReportDialog,
+    logReportDialog,
+    submitLogReportDialog,
+  } from '../lib/log-report-dialog.js'
 </script>
 
 <ConfirmDialog
@@ -16,3 +22,13 @@
     <svelte:component this={$confirmDialog.children} {...$confirmDialog.childrenProps} />
   {/if}
 </ConfirmDialog>
+
+<LogReportDialog
+  open={$logReportDialog.open}
+  busy={$logReportDialog.busy}
+  error={$logReportDialog.error}
+  reportCode={$logReportDialog.reportCode}
+  lastReportCode={$logReportDialog.lastReportCode}
+  on:submit={(event) => submitLogReportDialog(event.detail.message)}
+  on:close={closeLogReportDialog}
+/>

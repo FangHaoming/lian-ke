@@ -1,5 +1,35 @@
 const STORAGE_KEY = 'lianke_recent_logs'
 const MAX_ENTRIES = 120
+export const BUILD_COMMIT = import.meta.env?.VITE_BUILD_ID || 'dev'
+export const CURRENT_COMMIT_STORAGE_KEY = 'lianke_current_commit'
+export const UPDATE_COMMIT_STORAGE_KEY = 'lianke_update_commit'
+
+function readRuntimeValue(key) {
+  try {
+    return typeof localStorage === 'undefined' ? '' : localStorage.getItem(key) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function currentRuntimeCommit() {
+  return readRuntimeValue(CURRENT_COMMIT_STORAGE_KEY) || BUILD_COMMIT
+}
+
+export function latestUpdateCommit() {
+  return readRuntimeValue(UPDATE_COMMIT_STORAGE_KEY)
+}
+
+export function rememberUpdateCommit(commit, { current = false } = {}) {
+  if (!commit) return
+  try {
+    if (typeof localStorage === 'undefined') return
+    localStorage.setItem(UPDATE_COMMIT_STORAGE_KEY, String(commit))
+    if (current) localStorage.setItem(CURRENT_COMMIT_STORAGE_KEY, String(commit))
+  } catch {
+    // Version telemetry must never interrupt the application.
+  }
+}
 const MAX_PERSISTED_ENTRIES = 50
 const MAX_STRING_LENGTH = 800
 const MAX_CAPTURE_BODY_LENGTH = 32 * 1024
@@ -20,15 +50,16 @@ function clampString(value, limit = MAX_STRING_LENGTH) {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
 }
 
-function safeUrl(value) {
+function safeUrl(value, { stripQuery = false } = {}) {
   try {
     const url = new URL(String(value), window.location.origin)
     for (const key of ['access_token', 'apikey', 'token', 'code']) {
       if (url.searchParams.has(key)) url.searchParams.set(key, REDACTED)
     }
-    return clampString(url.toString(), 1000)
+    if (stripQuery) url.search = ''
+    return clampString(url.toString(), 4000)
   } catch {
-    return clampString(value, 1000)
+    return clampString(value, 4000)
   }
 }
 
@@ -56,6 +87,21 @@ function serializeBody(value) {
   }
   if (value instanceof URLSearchParams) return Object.fromEntries(value.entries())
   return '[NOT_CAPTURED]'
+}
+
+function serializeQuery(value) {
+  try {
+    const params = new URL(String(value), window.location.origin).searchParams
+    const result = {}
+    for (const [key, rawValue] of params.entries()) {
+      const nextValue = SENSITIVE_KEY.test(key) ? REDACTED : clampString(rawValue, 1000)
+      if (!(key in result)) result[key] = nextValue
+      else result[key] = Array.isArray(result[key]) ? [...result[key], nextValue] : [result[key], nextValue]
+    }
+    return Object.keys(result).length ? result : null
+  } catch {
+    return null
+  }
 }
 
 function readStorage(storage) {
@@ -138,7 +184,7 @@ export function redact(value, depth = 0, maxDepth = 20) {
         ]),
     )
   }
-  return clampString(value)
+  return clampString(value, MAX_CAPTURE_BODY_LENGTH)
 }
 
 export function normalizeError(error) {
@@ -355,7 +401,7 @@ export function createLogger({
 }
 
 export const logger = createLogger({
-  appVersion: import.meta.env?.VITE_BUILD_ID || 'dev',
+  appVersion: BUILD_COMMIT,
 })
 
 let installed = false
@@ -374,15 +420,17 @@ function installFetchLogger() {
       .slice(0, 12)
     const metadata = {
       method,
-      url: safeUrl(requestUrl),
+      url: safeUrl(requestUrl, { stripQuery: ['GET', 'HEAD'].includes(method) }),
       requestHeaders: serializeHeaders(init.headers || (isRequest ? input.headers : {})),
-      requestPayload: serializeBody(init.body),
+      requestPayload: ['GET', 'HEAD'].includes(method)
+        ? serializeQuery(requestUrl)
+        : serializeBody(init.body),
     }
     try {
       const response = await originalFetch(input, init)
       logger.network({
         ...metadata,
-        url: safeUrl(requestUrl),
+        url: metadata.url,
         status: response.status,
         durationMs: Date.now() - startedAt,
         responseHeaders: serializeHeaders(response.headers),

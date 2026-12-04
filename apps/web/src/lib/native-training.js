@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { challengeLevels } from './challenge-catalog.js'
 import { showToast, updateToastProgress } from './toast.js'
+import { rememberUpdateCommit } from './app-logger.js'
 
 const NativeTraining = registerPlugin('NativeTraining')
 const REUSABLE_MEDIA_PREFIXES = ['convict-conditioning-pages/']
@@ -61,16 +62,18 @@ export async function updateNativeWebAssets({
     if (!response.ok) throw new Error(`资源清单请求失败 HTTP ${response.status}`)
     const source = await response.text()
     const version = source.match(/const VERSION = ["']([^"']+)["']/)?.[1]
+    const commit = source.match(/const BUILD_ID = ["']([^"']+)["']/)?.[1]
     const precache = source.match(/const PRECACHE_URLS = (\[[\s\S]*?\])/)?.[1]
     const assetList = source.match(/const ASSET_URLS = (\[[\s\S]*?\])/)?.[1]
     const hashSource = source.match(/const ASSET_HASHES = (\{[\s\S]*?\})/)?.[1]
     if (!version || (!precache && !assetList)) throw new Error('资源清单格式无效')
+    rememberUpdateCommit(commit)
     const current = isNative ? await NativeTraining.getAssetVersion() : null
     if (isNative && current?.version === version) {
       if (!silentIfLatest) {
         showToast(`应用资源已是最新（${version}）`, { type: 'success', duration: 2600 })
       }
-      return { updated: false, version }
+      return { updated: false, version, commit }
     }
     showToast(`发现应用资源更新：${current?.version || '内置'} → ${version}`, {
       type: 'info',
@@ -190,12 +193,13 @@ export async function updateNativeWebAssets({
         paths: [...new Set(paths.map((path) => path.replace(/^\.\//, '') || 'index.html'))],
         reload: true,
       })
+      rememberUpdateCommit(commit, { current: true })
     }
     showToast(isNative ? '应用资源已下载，完全退出并重新启动后生效' : '界面内容检查完成', {
       type: 'success',
       duration: 4500,
     })
-    return { updated: true, version }
+    return { updated: true, version, commit }
   } catch (error) {
     if (error?.name === 'AbortError') {
       showToast('已取消更新界面内容', { type: 'info', duration: 2600 })

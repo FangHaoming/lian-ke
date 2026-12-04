@@ -182,6 +182,10 @@ async function isNativeRuntime() {
   return nativeRuntime
 }
 
+async function notifyBuildId() {
+  await notifyClients({ type: 'BUILD_ID', commit: BUILD_ID })
+}
+
 async function cleanupRemoteCaches(keepVersion = '') {
   const keys = await caches.keys()
   await Promise.all(
@@ -226,7 +230,8 @@ async function refreshRemoteWebAssets() {
     const pointer = await caches.open(REMOTE_POINTER)
     await pointer.put('./current', new Response(version))
     await cleanupRemoteCaches(version)
-    await notifyClients({ type: 'REMOTE_UPDATE_READY', version })
+    const commit = source.match(/const BUILD_ID = ["']([^"']+)["']/)?.[1] || ''
+    await notifyClients({ type: 'REMOTE_UPDATE_READY', version, commit })
   } catch {
     // The APK's bundled cache remains the fallback when remote refresh fails.
     await cleanupRemoteCaches(await getCurrentRemoteVersion())
@@ -235,7 +240,7 @@ async function refreshRemoteWebAssets() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheApp())
+  event.waitUntil(precacheApp().then(notifyBuildId))
 })
 
 self.addEventListener('message', (event) => {

@@ -1,14 +1,17 @@
 import { nativeAppInfo } from './native-training.js'
+import { rememberUpdateCommit } from './app-logger.js'
 
 const RELEASES_URL = 'https://api.github.com/repos/FangHaoming/lian-ke/releases?per_page=100'
+const COMMITS_URL = 'https://api.github.com/repos/FangHaoming/lian-ke/commits/'
 
-const buildTimeRelease = (version, apkUrl, releaseUrl) => {
+const buildTimeRelease = (version, apkUrl, releaseUrl, commit) => {
   if (!version || !apkUrl) return null
   return {
     latestVersion: version,
     apkUrl,
     releaseUrl: releaseUrl || '',
     releaseName: version,
+    commit: commit || '',
   }
 }
 
@@ -18,11 +21,13 @@ export function buildTimeAppReleases() {
       import.meta.env.VITE_RELEASE_STABLE_VERSION,
       import.meta.env.VITE_RELEASE_STABLE_APK_URL,
       import.meta.env.VITE_RELEASE_STABLE_URL,
+      import.meta.env.VITE_RELEASE_STABLE_COMMIT,
     ),
     testing: buildTimeRelease(
       import.meta.env.VITE_RELEASE_TESTING_VERSION,
       import.meta.env.VITE_RELEASE_TESTING_APK_URL,
       import.meta.env.VITE_RELEASE_TESTING_URL,
+      import.meta.env.VITE_RELEASE_TESTING_COMMIT,
     ),
   }
 }
@@ -78,6 +83,24 @@ export async function fetchLatestAppReleases() {
     }))
     .filter((release) => release.apk && versionParts(release.version))
     .sort((left, right) => compareVersions(right.version, left.version))
+  const selected = {
+    stable: candidates.find((release) => !release.prerelease),
+    testing: candidates.find((release) => release.prerelease),
+  }
+  await Promise.all(
+    Object.values(selected).map(async (release) => {
+      if (!release) return
+      try {
+        const commitResponse = await fetch(`${COMMITS_URL}${encodeURIComponent(release.tag_name)}`, {
+          headers: { Accept: 'application/vnd.github+json' },
+        })
+        const commit = commitResponse.ok ? await commitResponse.json() : null
+        release.commit = commit?.sha || release.target_commitish || ''
+      } catch {
+        release.commit = release.target_commitish || ''
+      }
+    }),
+  )
   const toRelease = (release) =>
     release
       ? {
@@ -85,12 +108,16 @@ export async function fetchLatestAppReleases() {
           apkUrl: release.apk.browser_download_url,
           releaseUrl: release.html_url,
           releaseName: release.name || release.tag_name,
+          commit: release.commit || release.target_commitish || '',
         }
       : null
-  return {
-    stable: toRelease(candidates.find((release) => !release.prerelease)),
-    testing: toRelease(candidates.find((release) => release.prerelease)),
+  const result = {
+    stable: toRelease(selected.stable),
+    testing: toRelease(selected.testing),
   }
+  const latestCommit = result.stable?.commit || result.testing?.commit
+  rememberUpdateCommit(latestCommit)
+  return result
 }
 
 export async function fetchLatestAppRelease() {

@@ -123,7 +123,7 @@ export function normalizeRequest(input: Record<string, unknown>) {
               ? "network"
               : "console",
           request_method: clamp(rawRecord.requestMethod || "", 12) || null,
-          request_url: clamp(rawRecord.requestUrl || "", 1000) || null,
+          request_url: clamp(rawRecord.requestUrl || "", 4000) || null,
           status_code:
             typeof rawRecord.statusCode === "number"
               ? Math.trunc(rawRecord.statusCode)
@@ -149,6 +149,8 @@ export function normalizeRequest(input: Record<string, unknown>) {
     user_id: isUuid(input.userId) ? input.userId : null,
     message,
     app_version: clamp(input.appVersion || "unknown", 120),
+    current_commit: clamp(input.currentCommit || "unknown", 120),
+    update_commit: clamp(input.updateCommit || "", 120) || null,
     platform: clamp(input.platform || "unknown", 80),
     os_version: clamp(input.osVersion || "unknown", 180),
     device: clamp(input.device || "unknown", 180),

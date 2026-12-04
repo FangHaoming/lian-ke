@@ -1,5 +1,11 @@
-import { appPath } from './config.js'
-import { logger, redact, storageSnapshot } from './app-logger.js'
+import { appPath, basePath } from './config.js'
+import {
+  currentRuntimeCommit,
+  latestUpdateCommit,
+  logger,
+  redact,
+  storageSnapshot,
+} from './app-logger.js'
 import { nativeAppInfo } from './native-training.js'
 
 const DEFAULT_LOG_PROJECT = 'https://gzeewrmhmpynzrqgrcgk.supabase.co'
@@ -15,7 +21,12 @@ function makeTraceId() {
 
 function currentPage() {
   if (typeof window === 'undefined') return 'unknown'
-  return appPath(window.location.pathname || '/')
+  const pathname = window.location.pathname || '/'
+  const normalizedBase = basePath.replace(/\/+$/, '')
+  if (normalizedBase && (pathname === normalizedBase || pathname.startsWith(`${normalizedBase}/`))) {
+    return pathname
+  }
+  return appPath(pathname)
 }
 
 export async function buildLogReport(message) {
@@ -26,7 +37,9 @@ export async function buildLogReport(message) {
     message: String(message || '')
       .trim()
       .slice(0, 4000),
-    appVersion: snapshot.appVersion || 'unknown',
+    appVersion: nativeInfo?.version || (typeof navigator !== 'undefined' ? 'web' : 'unknown'),
+    currentCommit: currentRuntimeCommit(),
+    updateCommit: latestUpdateCommit(),
     platform: nativeInfo?.platform || (typeof navigator !== 'undefined' ? 'web' : 'unknown'),
     osVersion:
       nativeInfo?.osVersion || (typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'),

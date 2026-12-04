@@ -13,8 +13,6 @@
   import { requestConfirm } from '../lib/confirm-dialog.js'
   import { soundOptions } from '../lib/select-options.js'
   import { showToast } from '../lib/toast.js'
-  import LogReportDialog from '../components/log-report-dialog.svelte'
-  import { buildLogReport, submitLogReport } from '../lib/log-report.js'
   import { developerOptionsEnabled, setDeveloperOptions } from '../lib/mobile-debug.js'
   import {
     cloudConfig,
@@ -45,10 +43,6 @@
   export let data
   let developerOptions = developerOptionsEnabled()
   let developerOptionsBusy = false
-  let logReportOpen = false
-  let logReportBusy = false
-  let logReportError = ''
-  let logReportCode = ''
 
   async function toggleDeveloperOptions() {
     developerOptionsBusy = true
@@ -548,29 +542,6 @@
     }
     setStatus('本地数据已清空', 'success')
   }
-  function openLogReport() {
-    logReportError = ''
-    logReportCode = ''
-    logReportOpen = true
-  }
-  function closeLogReport() {
-    if (logReportBusy) return
-    logReportOpen = false
-  }
-  async function submitCurrentLogReport(event) {
-    logReportBusy = true
-    logReportError = ''
-    try {
-      const report = await buildLogReport(event.detail.message)
-      const result = await submitLogReport(report)
-      logReportCode = result.reportCode
-      showToast('日志上报成功', { type: 'success' })
-    } catch (error) {
-      logReportError = error?.message || '日志上报失败，请稍后重试。'
-    } finally {
-      logReportBusy = false
-    }
-  }
 </script>
 
 <header class="settings-heading">
@@ -829,11 +800,6 @@
 </section>
 <PwaInstall mode="settings" />
 <section class="panel">
-  <h3>问题反馈</h3>
-  <p class="muted small">遇到异常时，一键提交最近日志，帮助排查 App 问题。</p>
-  <button class="btn primary" type="button" on:click={openLogReport}>上报问题日志</button>
-</section>
-<section class="panel">
   <ToggleSwitch
     label="开发人员选项"
     description="开启 vConsole，查看日志、网络请求和本地存储；仅在当前设备保存此设置。"
@@ -842,11 +808,3 @@
     on:change={toggleDeveloperOptions}
   />
 </section>
-<LogReportDialog
-  open={logReportOpen}
-  busy={logReportBusy}
-  error={logReportError}
-  reportCode={logReportCode}
-  on:submit={submitCurrentLogReport}
-  on:close={closeLogReport}
-/>

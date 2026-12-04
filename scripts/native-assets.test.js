@@ -41,6 +41,7 @@ function harness(version, failDownload = false, overrides = {}) {
     },
     showToast: (message, options) => toasts.push({ message, ...options }),
     updateToastProgress: (progress) => progressUpdates.push(progress),
+    rememberUpdateCommit: () => {},
     console: { warn() {} },
     URL,
     Date,

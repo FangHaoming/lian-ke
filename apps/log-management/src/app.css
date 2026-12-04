@@ -146,6 +146,24 @@ button:disabled {
 }
 .detail-grid > div {
   align-content: start;
+  min-width: 0;
+}
+.detail-value,
+.commit-value,
+.table-commit {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.commit-value {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid #293941;
+  border-radius: 8px;
+  background: #0c141b;
+  color: #c7ef9f;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .login-card > button,
 .filters > button {
@@ -246,6 +264,9 @@ button:disabled {
   color: #e7f0f3;
   text-align: left;
 }
+.table-row > * {
+  min-width: 0;
+}
 .table-row:hover {
   background: #1c2a32;
 }
@@ -253,6 +274,10 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.table-row .table-commit {
+  color: #c7ef9f;
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -345,6 +370,8 @@ button:disabled {
 .devtools-tabs,
 .detail-tabs {
   display: flex;
+  flex: 0 0 auto;
+  min-height: 48px;
   gap: 2px;
   overflow-x: auto;
   border-bottom: 1px solid #293941;
@@ -352,6 +379,7 @@ button:disabled {
 }
 .devtools-tabs button,
 .detail-tabs button {
+  flex: 0 0 auto;
   padding: 11px 14px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -499,6 +527,16 @@ button:disabled {
   background: #0c141b;
   box-shadow: -18px 0 40px #0008;
   animation: event-drawer-in 0.18s ease-out;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.event-detail-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
 }
 .event-detail-title {
   display: flex;
@@ -565,6 +603,11 @@ button:disabled {
 .event-detail .json {
   max-height: 240px;
   font-size: 12px;
+}
+.event-detail-content .json {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 .level.error {
   color: #ffb5b7;

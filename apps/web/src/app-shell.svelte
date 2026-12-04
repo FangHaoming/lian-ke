@@ -28,6 +28,7 @@
   import { checkNativeAppUpdate } from './lib/native-update.js'
   import { openNativeExternalUrl } from './lib/native-training.js'
   import { autoUpdateManagedSchema } from './lib/cloud.js'
+  import { openLogReportDialog } from './lib/log-report-dialog.js'
 
   function initialTabFromLocation() {
     if (typeof window === 'undefined') return 'train'
@@ -364,6 +365,11 @@
     switchTab('settings')
     setTimeout(() => window.dispatchEvent(new CustomEvent('open-delete-account')), 0)
     sidebarOpen = false
+  }
+
+  function openLogReport() {
+    openLogReportDialog()
+    if (window.innerWidth <= 760) sidebarOpen = false
   }
 
   function requestSignOut() {
@@ -778,6 +784,16 @@
         {/each}
       </nav>
       <div class="sidebar-bottom">
+        <button
+          class="sidebar-link sidebar-action sidebar-report-link"
+          type="button"
+          aria-label="上报问题日志"
+          title={sidebarOpen ? undefined : '上报问题日志'}
+          on:click={openLogReport}
+        >
+          <span aria-hidden="true">⚠</span>
+          {#if sidebarOpen}<span>上报问题日志</span>{/if}
+        </button>
         <a
           class="sidebar-link sidebar-action sidebar-download-link"
           href={appPath('download')}

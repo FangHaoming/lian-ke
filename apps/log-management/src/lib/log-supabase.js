@@ -162,15 +162,21 @@ export function signOut() {
   saveSession(null)
 }
 
-export async function listReports({ status = '', version = '', limit = 50, offset = 0 } = {}) {
+export async function listReports({ status = '', search = '', limit = 50, offset = 0 } = {}) {
   const params = new URLSearchParams({
-    select: 'id,report_code,message,status,app_version,platform,device,page,created_at,updated_at',
+    select: 'id,report_code,message,status,app_version,current_commit,update_commit,platform,device,page,created_at,updated_at',
     order: 'created_at.desc',
     limit: String(limit),
     offset: String(offset),
   })
   if (status) params.set('status', `eq.${status}`)
-  if (version) params.set('app_version', `eq.${version}`)
+  const value = search.trim().replace(/[^a-zA-Z0-9_-]/g, '')
+  if (value) {
+    params.set(
+      'or',
+      `(report_code.ilike.*${value}*,current_commit.ilike.*${value}*,update_commit.ilike.*${value}*)`,
+    )
+  }
   return request(`/rest/v1/app_reports?${params}`)
 }
 

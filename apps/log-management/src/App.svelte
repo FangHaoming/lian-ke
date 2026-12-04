@@ -25,7 +25,7 @@
   let storageTab = 'localStorage'
   let networkDetailTab = 'headers'
   let statusFilter = ''
-  let versionFilter = ''
+  let searchFilter = ''
   const statusOptions = [
     { value: '', label: '全部状态' },
     { value: 'new', label: '新建' },
@@ -33,6 +33,7 @@
     { value: 'resolved', label: '已解决' },
     { value: 'ignored', label: '忽略' },
   ]
+  const statusLabels = Object.fromEntries(statusOptions.map((option) => [option.value, option.label]))
 
   function routeCode() {
     if (typeof window === 'undefined') return ''
@@ -92,7 +93,7 @@
     busy = true
     error = ''
     try {
-      reports = await listReports({ status: statusFilter, version: versionFilter })
+      reports = await listReports({ status: statusFilter, search: searchFilter })
     } catch (reason) {
       error = reason.message || '报告加载失败'
     } finally {
@@ -192,8 +193,18 @@
 
   function formatValue(value) {
     if (value === null || value === undefined) return '—'
-    if (typeof value === 'string') return value
-    return JSON.stringify(value, null, 2)
+    if (typeof value === 'string') {
+      try {
+        return JSON.stringify(JSON.parse(value), null, 2)
+      } catch {
+        return value
+      }
+    }
+    try {
+      return JSON.stringify(value, null, 2)
+    } catch {
+      return String(value)
+    }
   }
 
   function formatDateTime(value) {
@@ -203,6 +214,44 @@
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
       date.getHours(),
     )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  }
+
+  function formatStatus(value) {
+    return statusLabels[value] || value || '未知'
+  }
+
+  function queryPayload(url) {
+    try {
+      const params = new URL(url, window.location.origin).searchParams
+      const result = {}
+      for (const [key, value] of params.entries()) {
+        result[key] = key in result
+          ? Array.isArray(result[key])
+            ? [...result[key], value]
+            : [result[key], value]
+          : value
+      }
+      return Object.keys(result).length ? result : null
+    } catch {
+      return null
+    }
+  }
+
+  function requestPayload(event) {
+    return event.request_payload ?? queryPayload(event.request_url)
+  }
+
+  function displayRequestUrl(event) {
+    if (!event?.request_url || !['GET', 'HEAD'].includes(event.request_method)) {
+      return event?.request_url || ''
+    }
+    try {
+      const url = new URL(event.request_url, window.location.origin)
+      url.search = ''
+      return url.toString()
+    } catch {
+      return event.request_url
+    }
   }
 </script>
 
@@ -260,8 +309,16 @@
             <strong>{formatDateTime(selected.created_at)}</strong>
           </div>
           <div>
-            <span class="label">版本</span>
-            <strong>{selected.app_version}</strong>
+            <span class="label">App 版本</span>
+            <strong class="detail-value">{selected.app_version || 'unknown'}</strong>
+          </div>
+          <div class="commit-field">
+            <span class="label">当前 Commit</span>
+            <code class="commit-value">{selected.current_commit || 'unknown'}</code>
+          </div>
+          <div class="commit-field">
+            <span class="label">更新 Commit</span>
+            <code class="commit-value">{selected.update_commit || '—'}</code>
           </div>
           <div>
             <span class="label">平台</span>
@@ -340,7 +397,7 @@
                     {#if eventType(entry) === 'network'}
                       <b class={`level ${entry.level}`}>{entry.status_code ?? 'Error'}</b>
                       <span class="event-method">{entry.request_method || 'GET'}</span>
-                      <strong>{entry.request_url || entry.message}</strong>
+                      <strong>{displayRequestUrl(entry) || entry.message}</strong>
                       <small>{entry.duration_ms ?? '—'} ms</small>
                     {:else}
                       <b class={`level ${entry.level}`}>{entry.console_method || entry.level}</b>
@@ -369,7 +426,7 @@
                         </span>
                         <span class="network-detail-method">{selectedEvent.request_method}</span>
                       </div>
-                      <strong>{selectedEvent.request_url}</strong>
+                      <strong>{displayRequestUrl(selectedEvent)}</strong>
                       <button
                         class="drawer-close"
                         type="button"
@@ -405,21 +462,23 @@
                         Timing
                       </button>
                     </div>
-                    {#if networkDetailTab === 'headers'}
-                      <h3>Request Headers</h3>
-                      <pre class="json">{formatValue(selectedEvent.request_headers)}</pre>
-                      <h3>Response Headers</h3>
-                      <pre class="json">{formatValue(selectedEvent.response_headers)}</pre>
-                    {:else if networkDetailTab === 'payload'}
-                      <pre class="json">{formatValue(selectedEvent.request_payload)}</pre>
-                    {:else if networkDetailTab === 'response'}
-                      <pre class="json">{formatValue(selectedEvent.response_body)}</pre>
-                    {:else}
-                      <pre class="json">{formatValue({
-                          durationMs: selectedEvent.duration_ms,
-                          status: selectedEvent.status_code,
-                        })}</pre>
-                    {/if}
+                    <div class="event-detail-content">
+                      {#if networkDetailTab === 'headers'}
+                        <h3>Request Headers</h3>
+                        <pre class="json">{formatValue(selectedEvent.request_headers)}</pre>
+                        <h3>Response Headers</h3>
+                        <pre class="json">{formatValue(selectedEvent.response_headers)}</pre>
+                      {:else if networkDetailTab === 'payload'}
+                        <pre class="json">{formatValue(requestPayload(selectedEvent))}</pre>
+                      {:else if networkDetailTab === 'response'}
+                        <pre class="json">{formatValue(selectedEvent.response_body)}</pre>
+                      {:else}
+                        <pre class="json">{formatValue({
+                            durationMs: selectedEvent.duration_ms,
+                            status: selectedEvent.status_code,
+                          })}</pre>
+                      {/if}
+                    </div>
                   {:else}
                     <div class="event-detail-title">
                       <strong>Console.{selectedEvent.console_method || selectedEvent.level}</strong>
@@ -451,7 +510,7 @@
       <section class="card">
         <div class="filters">
           <Select options={statusOptions} label="状态筛选" bind:value={statusFilter} />
-          <input placeholder="版本，如 1.0.12" bind:value={versionFilter} />
+          <input placeholder="编号或 Commit，如 LK-20261204 / 2251c50" bind:value={searchFilter} />
           <button class="primary" on:click={refreshReports} disabled={busy}>刷新</button>
         </div>
         <div class="table">
@@ -459,14 +518,14 @@
             <span>报告编号</span>
             <span>描述</span>
             <span>状态</span>
-            <span>版本</span>
+            <span>当前 Commit</span>
             <span>时间</span>
           </div>
           {#each reports as report}<button class="table-row" on:click={() => openReport(report)}>
               <span class="code">{report.report_code}</span>
               <span>{report.message}</span>
-              <span class={`status ${report.status}`}>{report.status}</span>
-              <span>{report.app_version}</span>
+              <span class={`status ${report.status}`}>{formatStatus(report.status)}</span>
+              <code class="table-commit">{report.current_commit || 'unknown'}</code>
               <span>{formatDateTime(report.created_at)}</span>
             </button>{:else}<div class="empty">暂无日志报告</div>{/each}
         </div>
