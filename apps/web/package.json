@@ -1,0 +1,30 @@
+{
+  "name": "@lianke/web",
+  "private": true,
+  "version": "1.0.12-rc.2",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "native:build": "CAPACITOR_BUILD=1 vite build",
+    "preview": "vite preview",
+    "format": "prettier --write src --ignore-unknown",
+    "format:check": "prettier --check src --ignore-unknown"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^3.1.2",
+    "prettier": "^3.9.10",
+    "prettier-plugin-svelte": "^3.5.2",
+    "svelte": "^4.2.19",
+    "vite": "^5.4.10"
+  },
+  "dependencies": {
+    "@lianke/ui": "workspace:*",
+    "@capacitor/core": "^8.6.2",
+    "echarts": "^6.1.0",
+    "vconsole": "^3.15.1"
+  }
+}

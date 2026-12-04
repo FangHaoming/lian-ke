@@ -1,0 +1,17 @@
+{
+  "name": "@lianke/android",
+  "private": true,
+  "version": "1.0.12-rc.3",
+  "type": "module",
+  "scripts": {
+    "native:sync": "cap sync android",
+    "native:android": "cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2"
+  }
+}

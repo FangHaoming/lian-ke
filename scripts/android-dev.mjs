@@ -93,10 +93,12 @@ if (!serial) throw new Error(`Emulator ${avd} did not become ready; see ${emulat
 
 console.log(`Using ${serial}; starting Capacitor live reload on port ${port}.`)
 run(adb, ['-s', serial, 'reverse', `tcp:${port}`, `tcp:${port}`])
-const cap = join(root, 'node_modules/@capacitor/cli/bin/capacitor')
-const vite = join(root, 'node_modules/vite/bin/vite.js')
+const webRoot = join(root, 'apps/web')
+const androidRoot = join(root, 'apps/android')
+const cap = join(androidRoot, 'node_modules/@capacitor/cli/bin/capacitor')
+const vite = join(webRoot, 'node_modules/vite/bin/vite.js')
 const viteProcess = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', port], {
-  cwd: root,
+  cwd: webRoot,
   stdio: 'inherit',
   env,
 })
@@ -129,7 +131,7 @@ const child = spawn(
     serial,
   ],
   {
-  cwd: root,
+  cwd: androidRoot,
   stdio: 'inherit',
   env: { ...env, CAPACITOR_DEV_SERVER_PORT: port },
   },

@@ -2,7 +2,49 @@
 
 训练计划、计时训练、挑战闯关、训练记录与数据备份应用，部署目标为 GitHub Pages。
 
-界面由 `src/pages/train-page.svelte`、`plans-page.svelte`、`stats-page.svelte` 和 `settings-page.svelte` 组成；时间选择器在 `src/components/time-picker.svelte`。本地数据与云端请求分别在 `src/lib/data.js` 和 `src/lib/cloud.js`。
+界面由 `apps/web/src/pages/train-page.svelte`、`plans-page.svelte`、`stats-page.svelte` 和 `settings-page.svelte` 组成；时间选择器在 `apps/web/src/components/time-picker.svelte`。本地数据与云端请求分别在 `apps/web/src/lib/data.js` 和 `apps/web/src/lib/cloud.js`。
+
+## Monorepo 结构
+
+- `apps/web`：Svelte/Vite Web/PWA 主应用。
+- `apps/android`：Capacitor 配置和 Android 原生工程，构建资源来自 `apps/web/dist`。
+- `apps/log-management`：独立日志管理台，可单独构建和部署。
+- `supabase`：日志上报 Edge Function 和数据库 migration；日志项目固定为 `gzeewrmhmpynzrqgrcgk`。
+
+常用命令：
+
+```bash
+pnpm install
+pnpm dev
+pnpm build
+pnpm dev:log-management
+pnpm build:log-management
+pnpm native:sync
+```
+
+本地开发时，主 Web 应用访问 `http://localhost:5173`，日志管理台访问 `http://localhost:5174`。
+
+日志管理台使用固定日志项目的 Supabase Auth。首版不上传截图、视频或音频；管理员需要在 `app_admins` 表中登记，并通过 RLS 读取报告。`service_role` 只允许配置在 Edge Function 服务端，不能放入任何 `VITE_*` 变量。
+
+### 日志项目部署
+
+`supabase/.temp` 可能仍链接到训练数据项目，因此部署日志 schema 时必须显式指定日志项目：
+
+```bash
+supabase db push --remote=gzeewrmhmpynzrqgrcgk --yes
+supabase functions deploy log-report --remote=gzeewrmhmpynzrqgrcgk --no-verify-jwt --use-api
+```
+
+部署前请确认 Supabase CLI 已登录；上述命令只应在确认目标为日志项目后执行。部署后，在该项目的 Auth 用户中创建管理台账号，再把用户 UUID 写入 `public.app_admins`。
+
+管理员初始化示例（先在 **Authentication → Users** 创建用户，再执行）：
+
+```sql
+insert into public.app_admins (user_id, role, enabled)
+values ('替换为 Auth 用户 UUID', 'admin', true)
+on conflict (user_id) do update
+set role = excluded.role, enabled = excluded.enabled;
+```
 
 ## 挑战闯关
 
@@ -20,12 +62,12 @@
 - 训练计划中的动作名称如果与挑战关卡名称一致，训练完成保存后会自动按逐组训练数据生成判定。数据达标后，在挑战页确认动作质量即可正式计入通关；自定义名称不会触发挑战判定。
 - 挑战页选择难度后可直接开始一次快速挑战，沿用训练计时和训练复核流程，保存后自动返回原挑战关卡。
 
-页面在 `src/pages/challenges-page.svelte`，目录及判定在 `src/lib/challenge-catalog.js`、`src/lib/challenge-model.js`。完整标准与核验来源见 [60 关标准核验](docs/context/囚徒健身60关标准核验.md)。
+页面在 `apps/web/src/pages/challenges-page.svelte`，目录及判定在 `apps/web/src/lib/challenge-catalog.js`、`apps/web/src/lib/challenge-model.js`。完整标准与核验来源见 [60 关标准核验](docs/context/囚徒健身60关标准核验.md)。
 
 运行挑战业务测试（无需构建）：
 
 ```bash
-node --test tests/challenge-model.test.js
+node --test apps/web/tests/challenge-model.test.js
 ```
 
 ## 本地开发

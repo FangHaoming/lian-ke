@@ -402,17 +402,20 @@ try {
     copyFileSync(join(root, path), join(source, path))
   }
   symlinkSync(join(root, 'node_modules'), join(source, 'node_modules'), 'dir')
-  const config = JSON.parse(readFileSync(join(source, 'capacitor.config.json')))
+  const webRoot = join(source, 'apps/web')
+  const androidRoot = join(source, 'apps/android')
+  const configPath = join(androidRoot, 'capacitor.config.json')
+  const config = JSON.parse(readFileSync(configPath))
   config.android = { ...config.android, allowMixedContent: true, webContentsDebuggingEnabled: true }
   config.server = { androidScheme: 'http' }
-  writeFileSync(join(source, 'capacitor.config.json'), JSON.stringify(config, null, 2))
+  writeFileSync(configPath, JSON.stringify(config, null, 2))
   phase = 'building-web-and-apk'
   console.log('Building isolated E2E app...')
-  run(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build'], {
-    cwd: source,
+  run(process.execPath, [join(webRoot, 'node_modules/vite/bin/vite.js'), 'build'], {
+    cwd: webRoot,
     stdio: 'inherit',
   })
-  const dist = join(source, 'dist')
+  const dist = join(webRoot, 'dist')
   const manifest = readFileSync(join(dist, 'service-worker.js'), 'utf8')
   const paths = [
     ...new Set(
@@ -435,15 +438,15 @@ try {
   }
   run(
     process.execPath,
-    [join(root, 'node_modules/@capacitor/cli/bin/capacitor'), 'sync', 'android'],
-    { cwd: source, stdio: 'inherit' },
+    [join(androidRoot, 'node_modules/@capacitor/cli/bin/capacitor'), 'sync', 'android'],
+    { cwd: androidRoot, stdio: 'inherit' },
   )
   if (process.argv.includes('--prepare-only')) {
     console.log(`Prepared isolated Android source: ${source}`)
     process.exit(0)
   }
-  run(join(source, 'android/gradlew'), ['assembleE2e', '--no-daemon'], {
-    cwd: join(source, 'android'),
+  run(join(androidRoot, 'android/gradlew'), ['assembleE2e', '--no-daemon'], {
+    cwd: join(androidRoot, 'android'),
     stdio: 'inherit',
   })
   if (!serial) resetAdbServer()
@@ -501,7 +504,7 @@ try {
   )
   device('shell', 'input', 'keyevent', '82')
   phase = 'installing-e2e-apk'
-  await installE2eApk(join(source, 'android/app/build/outputs/apk/e2e/app-e2e.apk'))
+  await installE2eApk(join(androidRoot, 'android/app/build/outputs/apk/e2e/app-e2e.apk'))
   device('shell', 'pm', 'clear', pkg)
   device('reverse', 'tcp:18765', 'tcp:18765')
   let online = false

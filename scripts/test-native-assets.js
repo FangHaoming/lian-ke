@@ -35,11 +35,11 @@ try {
       '8',
       '-d',
       classes,
-      'android/app/src/main/java/com/fanghaoming/lianke/AssetStore.java',
+      'apps/android/android/app/src/main/java/com/fanghaoming/lianke/AssetStore.java',
     ],
     { stdio: 'inherit' },
   )
-  execFileSync(bin('javac'), ['-cp', classes, '-d', classes, 'tests/java/AssetStoreTest.java'], {
+  execFileSync(bin('javac'), ['-cp', classes, '-d', classes, 'apps/web/tests/java/AssetStoreTest.java'], {
     stdio: 'inherit',
   })
   execFileSync(bin('java'), ['-cp', classes, 'com.fanghaoming.lianke.AssetStoreTest'], {

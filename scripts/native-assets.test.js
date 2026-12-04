@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
-const source = readFileSync(new URL('../src/lib/native-training.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../apps/web/src/lib/native-training.js', import.meta.url), 'utf8')
 const updateSource = source
   .slice(
     source.indexOf('export async function updateNativeWebAssets'),

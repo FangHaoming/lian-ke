@@ -1,0 +1,60 @@
+name: Deploy log management
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/log-management/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/deploy-log-management.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: log-management-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build web app dependency
+        run: pnpm build
+        env:
+          VITE_BUILD_ID: ${{ github.sha }}
+          VITE_BASE_PATH: /lian-ke/
+          VITE_AUTH_REDIRECT_URL: https://fanghaoming.github.io/lian-ke/auth/callback
+          VITE_SUPABASE_OAUTH_CLIENT_ID: ${{ secrets.VITE_SUPABASE_OAUTH_CLIENT_ID }}
+          VITE_SUPABASE_OAUTH_TOKEN_URL: ${{ secrets.VITE_SUPABASE_OAUTH_TOKEN_URL }}
+      - name: Build log management
+        run: |
+          pnpm build:log-management
+          mkdir -p apps/web/dist/log-management
+          cp -R apps/log-management/dist/. apps/web/dist/log-management/
+        env:
+          VITE_LOG_MANAGEMENT_BASE_PATH: /lian-ke/log-management/
+          VITE_LOG_SUPABASE_URL: https://gzeewrmhmpynzrqgrcgk.supabase.co
+          VITE_LOG_SUPABASE_ANON_KEY: ${{ secrets.VITE_LOG_SUPABASE_ANON_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
