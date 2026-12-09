@@ -96,7 +96,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         // Screen lock and some OEM interruptions pause the activity without
         // stopping it. The foreground service must treat that state as
@@ -105,7 +105,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         appVisible = false;
         super.onPause();
     }

@@ -35,15 +35,23 @@ public class TrainingForegroundService extends Service {
     private final Handler notificationHandler = new Handler(Looper.getMainLooper());
     private Intent latestUpdate;
     private long notifiedEndAt;
+    private boolean notificationTickerScheduled;
     private final Runnable notificationTicker = new Runnable() {
         @Override
         public void run() {
+            notificationTickerScheduled = false;
             if (latestUpdate == null) return;
             startForeground(NOTIFICATION_ID, buildNotification(latestUpdate));
             notifyCountdownFinishedIfNeeded(latestUpdate);
-            notificationHandler.postDelayed(this, 1000L);
+            scheduleNotificationTicker();
         }
     };
+
+    private void scheduleNotificationTicker() {
+        if (notificationTickerScheduled || latestUpdate == null) return;
+        notificationTickerScheduled = true;
+        notificationHandler.postDelayed(notificationTicker, 1000L);
+    }
 
     @Override
     public void onCreate() {
@@ -55,6 +63,7 @@ public class TrainingForegroundService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (ACTION_STOP.equals(intent == null ? null : intent.getAction())) {
             notificationHandler.removeCallbacks(notificationTicker);
+            notificationTickerScheduled = false;
             cancelTimerAlarm();
             latestUpdate = null;
             notifiedEndAt = 0L;
@@ -67,8 +76,7 @@ public class TrainingForegroundService extends Service {
         if (intent == null) {
             if (latestUpdate == null) return START_NOT_STICKY;
             startForeground(NOTIFICATION_ID, buildNotification(latestUpdate));
-            notificationHandler.removeCallbacks(notificationTicker);
-            notificationHandler.post(notificationTicker);
+            scheduleNotificationTicker();
             return START_STICKY;
         }
         if (ACTION_TIMER_FINISHED.equals(intent.getAction())) {
@@ -86,8 +94,7 @@ public class TrainingForegroundService extends Service {
         }
         scheduleTimerAlarm(timerEndAt);
         startForeground(NOTIFICATION_ID, buildNotification(intent));
-        notificationHandler.removeCallbacks(notificationTicker);
-        notificationHandler.postDelayed(notificationTicker, 1000L);
+        scheduleNotificationTicker();
         return START_STICKY;
     }
 
@@ -265,6 +272,7 @@ public class TrainingForegroundService extends Service {
     @Override
     public void onDestroy() {
         notificationHandler.removeCallbacks(notificationTicker);
+        notificationTickerScheduled = false;
         cancelTimerAlarm();
         latestUpdate = null;
         notifiedEndAt = 0L;

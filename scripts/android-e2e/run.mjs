@@ -404,6 +404,11 @@ try {
   symlinkSync(join(root, 'node_modules'), join(source, 'node_modules'), 'dir')
   const webRoot = join(source, 'apps/web')
   const androidRoot = join(source, 'apps/android')
+  // The workspace package dependencies live in package-local node_modules;
+  // linking only the workspace root leaves Vite and Capacitor unavailable in
+  // the disposable copy.
+  symlinkSync(join(root, 'apps/web/node_modules'), join(webRoot, 'node_modules'), 'dir')
+  symlinkSync(join(root, 'apps/android/node_modules'), join(androidRoot, 'node_modules'), 'dir')
   const configPath = join(androidRoot, 'capacitor.config.json')
   const config = JSON.parse(readFileSync(configPath))
   config.android = { ...config.android, allowMixedContent: true, webContentsDebuggingEnabled: true }
