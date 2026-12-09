@@ -123,11 +123,14 @@
   const ACTIVE_SESSION_KEY = 'lianke_active_training_session'
   const AUTO_SYNC_DELAY = 1200
 
-  function requestAutoSync(force = false) {
+  function requestAutoSync(force = false, forcedSelection = {}) {
     if (!ready || typeof window === 'undefined') return
     const nextFingerprint = autoSyncFingerprint(data)
     if (!force && nextFingerprint === autoSyncFingerprintValue) return
-    const selection = autoSyncSelectionForChanges(data, autoSyncBaseline)
+    const selection = {
+      ...autoSyncSelectionForChanges(data, autoSyncBaseline),
+      ...forcedSelection,
+    }
     if (!selection.records && !selection.weights && !selection.sleep && !selection.challenges) {
       autoSyncFingerprintValue = nextFingerprint
       return
@@ -607,6 +610,7 @@
       requestAutoSync(true)
     }
     const onOnline = () => requestAutoSync(true)
+    const onSleepRecordCompleted = () => requestAutoSync(true, { sleep: true })
     const onOAuthCallback = () => {
       authCallback = Boolean(window.__liankeOAuthCallbackQuery)
     }
@@ -620,6 +624,7 @@
     window.addEventListener('lianke-return-to-challenges', onReturnToChallenge)
     window.addEventListener('pageshow', onPageShow)
     window.addEventListener('online', onOnline)
+    window.addEventListener('lianke-sleep-record-completed', onSleepRecordCompleted)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('popstate', onPopState)
@@ -632,6 +637,7 @@
       window.removeEventListener('lianke-return-to-challenges', onReturnToChallenge)
       window.removeEventListener('pageshow', onPageShow)
       window.removeEventListener('online', onOnline)
+      window.removeEventListener('lianke-sleep-record-completed', onSleepRecordCompleted)
       clearTimeout(autoSyncTimer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       void setNativeScreenAwake(false)

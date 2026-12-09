@@ -250,6 +250,7 @@
     )
     data = data
     note = ''
+    window.dispatchEvent(new CustomEvent('lianke-sleep-record-completed'))
   }
 
   async function recordCurrentTime() {

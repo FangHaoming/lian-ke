@@ -96,14 +96,17 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    public void onStart() {
-        super.onStart();
+    protected void onResume() {
+        super.onResume();
+        // Screen lock and some OEM interruptions pause the activity without
+        // stopping it. The foreground service must treat that state as
+        // background so its timer-finished notification can make a sound.
         appVisible = true;
     }
 
     @Override
-    public void onStop() {
+    protected void onPause() {
         appVisible = false;
-        super.onStop();
+        super.onPause();
     }
 }
